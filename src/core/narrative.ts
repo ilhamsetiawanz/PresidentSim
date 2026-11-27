@@ -1466,20 +1466,758 @@ const STORY_TEMPLATES: StoryTemplate[] = [
             netizenReaction: 'Lumayan transparan, walau netizen masih tunggu kelanjutannya.',
           },
         },
+          {
+            id: 'cover-up',
+            label: 'Gunakan Jalur Hukum & Lobi Redaksi (-8M)',
+            hint: 'Kas -8M, Heat naik +18% jika bocor, Oligarki +2',
+            effects: {
+              treasury: -8,
+              approval: -2,
+              factions: { oligarch: 2, public: -4 },
+              logText: 'Pendekatan hukum digunakan untuk menahan publikasi dokumen sensitif.',
+              netizenReaction: 'Makin ditutupin makin bikin publik curiga ada yang besar!',
+            },
+          },
+        ],
+      }),
+    },
+  // === ADDITIONAL TIER 1 GRASSROOTS STORIES ===
+  {
+    id: 't1-trash-clinic',
+    minTier: 1,
+    maxTier: 1,
+    category: 'crisis',
+    weight: (s) => (s.economy.subsidyLevel === 'minimal' || s.economy.treasury < 25 ? 4.5 : 2.5),
+    build: (s) => {
+      const { homeProv } = getTargetProvinces(s);
+      return {
+        id: `inbox-t1-clinic-${s.week}`,
+        templateId: 't1-trash-clinic',
+        sender: 'Kader Posyandu & RT',
+        category: 'crisis',
+        title: `Penumpukan Sampah & Antrean Puskesmas di ${homeProv.name}`,
+        body: `Armada sampah rusak dan obat dasar di klinik warga menipis akibat pengetatan anggaran. Warga mengeluhkan bau menyengat dan layanan lambat.`,
+        mandatory: true,
+        resolved: false,
+        choices: [
+          {
+            id: 'fund-clinic-trash',
+            label: 'Kucurkan Dana Darurat Kebersihan & Obat (-4M)',
+            hint: 'Kas -4M, Approval +6, Unrest -8%, Rakyat +6',
+            effects: {
+              treasury: -4,
+              approval: 6,
+              politicalCapital: 4,
+              targetProvinceId: homeProv.id,
+              provinceUnrest: -8,
+              provinceSupport: 6,
+              factions: { public: 6 },
+              logText: `Pengangkutan sampah dan stok obat klinik warga di ${homeProv.name} dipulihkan.`,
+              netizenReaction: 'Akhirnya sampah diangkut dan posyandu ada obatnya lagi!',
+            },
+          },
+          {
+            id: 'volunteer-clean',
+            label: 'Gerakkan Relawan Karang Taruna & Swadaya',
+            hint: 'Gratis kas, Stamina -14, Modal Politik +4, Rakyat +3',
+            effects: {
+              stamina: -14,
+              stress: 4,
+              approval: 3,
+              politicalCapital: 4,
+              targetProvinceId: homeProv.id,
+              provinceUnrest: -4,
+              factions: { public: 3 },
+              logText: 'Aksi bersih-bersih swadaya digelar bersama pemuda lingkungan.',
+              netizenReaction: 'Lumayan bersih walau klinik masih butuh tambahan anggaran!',
+            },
+          },
+        ],
+      };
+    },
+  },
+  {
+    id: 't1-youth-security',
+    minTier: 1,
+    maxTier: 1,
+    category: 'crisis',
+    weight: (s) => (s.ideology === 'authoritarian' || s.factions.military < 55 ? 4 : 2.2),
+    build: (s) => {
+      const { homeProv } = getTargetProvinces(s);
+      return {
+        id: `inbox-t1-youth-${s.week}`,
+        templateId: 't1-youth-security',
+        sender: 'Ketua Keamanan Lingkungan',
+        category: 'crisis',
+        title: `Keluhan Balap Liar Malam & Ketertiban di ${homeProv.name}`,
+        body: `Warga terganggu suara knalpot bising dan nongkrong hingga subuh. Sebagian warga minta razia keras, sementara pemuda minta lapangan olahraga.`,
+        mandatory: true,
+        resolved: false,
+        choices: [
+          {
+            id: 'night-patrol',
+            label: 'Aktifkan Ronda Malam & Razia Tegas',
+            hint: 'Militer +6, Otoritas +4, Unrest -6%, Rakyat muda agak kecewa',
+            effects: {
+              approval: 2,
+              authority: 4,
+              targetProvinceId: homeProv.id,
+              provinceUnrest: -6,
+              factions: { military: 6, public: -1 },
+              logText: 'Patroli ronda malam dan penertiban jalanan diperketat.',
+              netizenReaction: 'Jalanan sepi malam ini, tapi anak muda butuh ruang nongkrong sehat juga!',
+            },
+          },
+          {
+            id: 'open-court',
+            label: 'Buka Lapangan Futsal Malam & Turnamen (-3M)',
+            hint: 'Kas -3M, Approval +5, Rakyat +6, Modal Politik +4',
+            effects: {
+              treasury: -3,
+              approval: 5,
+              politicalCapital: 4,
+              targetProvinceId: homeProv.id,
+              provinceUnrest: -7,
+              provinceSupport: 5,
+              factions: { public: 6 },
+              logText: 'Lapangan olahraga malam menyalurkan energi pemuda secara positif.',
+              netizenReaction: 'Solusi keren! Daripada kebut-kebutan di jalan mending ikut turnamen!',
+            },
+          },
+        ],
+      };
+    },
+  },
+  {
+    id: 't1-land-cert',
+    minTier: 1,
+    maxTier: 1,
+    category: 'cabinet',
+    weight: (s) => (s.investigationHeat >= 20 || s.economy.taxRate === 'high' ? 4.5 : 2.3),
+    build: (s) => ({
+      id: `inbox-t1-land-${s.week}`,
+      templateId: 't1-land-cert',
+      sender: 'Warga & Pengurus RT',
+      category: 'cabinet',
+      title: 'Isu Pungli Pengurusan Surat Tanah & KTP di Balai Warga',
+      body: `Sejumlah warga mengeluh dimintai "uang pelicin" oleh oknum staf saat mengurus surat domisili dan sertifikat tanah.`,
+      mandatory: true,
+      resolved: false,
+      choices: [
         {
-          id: 'cover-up',
-          label: 'Gunakan Jalur Hukum & Lobi Redaksi (-8M)',
-          hint: 'Kas -8M, Heat naik +18% jika bocor, Oligarki +2',
+          id: 'zero-pungli',
+          label: 'Pasang Tarif Transparan Rp 0 & Sanksi Oknum',
+          hint: 'Approval +6, Modal Politik +5, Rakyat +7, Moral Tim -4',
           effects: {
-            treasury: -8,
+            approval: 6,
+            politicalCapital: 5,
+            cabinetMorale: -4,
+            factions: { public: 7, parliament: -2 },
+            logText: 'Layanan surat warga digratiskan dengan papan pengaduan terbuka.',
+            netizenReaction: 'Mantap! Sikat habis budaya uang rokok di loket kelurahan!',
+          },
+        },
+        {
+          id: 'soft-warning',
+          label: 'Beri Teguran Internal Tanpa Ribut',
+          hint: 'Moral Tim aman, Rakyat -3, Approval -2',
+          effects: {
             approval: -2,
-            factions: { oligarch: 2, public: -4 },
-            logText: 'Pendekatan hukum digunakan untuk menahan publikasi dokumen sensitif.',
-            netizenReaction: 'Makin ditutupin makin bikin publik curiga ada yang besar!',
+            cabinetMorale: 3,
+            factions: { public: -3 },
+            logText: 'Teguran internal diberikan secara tertutup kepada staf loket.',
+            netizenReaction: 'Kalau cuma ditegur diam-diam besok kejadian lagi!',
           },
         },
       ],
     }),
+  },
+  {
+    id: 't1-digital-service',
+    minTier: 1,
+    maxTier: 1,
+    category: 'intel',
+    weight: (s) => (s.ideology === 'technocrat' || s.economy.gdpGrowth >= 4.0 ? 4 : 2),
+    build: (s) => ({
+      id: `inbox-t1-dig-${s.week}`,
+      templateId: 't1-digital-service',
+      sender: 'Staf Muda Kelurahan',
+      category: 'intel',
+      title: 'Usulan Layanan Pengaduan & Surat Online Lewat Ponsel',
+      body: `Relawan IT lokal menawarkan pembuatan sistem antrean dan laporan warga berbasis ponsel agar pelayanan lebih cepat.`,
+      mandatory: true,
+      resolved: false,
+      choices: [
+        {
+          id: 'launch-app',
+          label: 'Dukung Peluncuran Layanan Digital (-3M)',
+          hint: 'Kas -3M, Approval +5, Modal Politik +4, Moral Tim +4',
+          effects: {
+            treasury: -3,
+            approval: 5,
+            politicalCapital: 4,
+            cabinetMorale: 4,
+            factions: { public: 5, oligarch: 2 },
+            logText: 'Layanan pengaduan dan surat online warga resmi diluncurkan.',
+            netizenReaction: 'Urus surat tinggal klik dari HP, berasa tinggal di kota maju!',
+          },
+        },
+        {
+          id: 'keep-manual',
+          label: 'Pertahankan Loket Tatap Muka untuk Lansia',
+          hint: 'Gratis kas, Rakyat +2, Stamina -6',
+          effects: {
+            stamina: -6,
+            approval: 2,
+            factions: { public: 2 },
+            logText: 'Layanan tatap muka dipertahankan agar warga senior tidak kesulitan.',
+            netizenReaction: 'Ramah lansia sih bagus, tapi antreannya masih panjang banget.',
+          },
+        },
+      ],
+    }),
+  },
+
+  // === ADDITIONAL ECONOMIC CLIMATE & SECTOR STORIES (TIER 2-4) ===
+  {
+    id: 'eco-energy-tariff',
+    minTier: 2,
+    maxTier: 4,
+    category: 'crisis',
+    weight: (s, c) =>
+      c.id === 'high_inflation' || c.id === 'stagflation' || s.economy.subsidyLevel === 'minimal'
+        ? 5.5
+        : 1.8,
+    build: (s) => {
+      const { worstProv } = getTargetProvinces(s);
+      return {
+        id: `inbox-energy-${s.week}`,
+        templateId: 'eco-energy-tariff',
+        sender: 'Otoritas Energi & Transportasi',
+        category: 'crisis',
+        title: `Kenaikan Tarif Energi & Ongkos Angkutan di ${worstProv.name}`,
+        body: `Biaya logistik naik seiring inflasi ${s.economy.inflation.toFixed(1)}% dan skema subsidi "${s.economy.subsidyLevel}". Sopir angkutan & ojek mengancam mogok serentak.`,
+        mandatory: true,
+        resolved: false,
+        choices: [
+          {
+            id: 'fuel-voucher',
+            label: 'Berikan Voucher Energi untuk Angkutan & UMKM (-10M)',
+            hint: 'Kas -10M, Unrest -10%, Approval +5, Rakyat +6',
+            effects: {
+              treasury: -10,
+              approval: 5,
+              politicalCapital: 4,
+              targetProvinceId: worstProv.id,
+              provinceUnrest: -10,
+              provinceSupport: 6,
+              factions: { public: 6 },
+              logText: 'Voucher energi bersubsidi diberikan ke pengemudi dan UMKM.',
+              netizenReaction: 'Mantap! Driver ojol dan angkot langsung bernapas lega minggu ini!',
+            },
+          },
+          {
+            id: 'market-price-energy',
+            label: 'Sesuaikan Tarif Bertahap & Percepat Transportasi Umum',
+            hint: 'Oligarki +5, Kas +3M, Rakyat -4, Unrest +4%',
+            effects: {
+              treasury: 3,
+              approval: -2,
+              targetProvinceId: worstProv.id,
+              provinceUnrest: 4,
+              factions: { oligarch: 5, public: -4 },
+              logText: 'Tarif energi disesuaikan bertahap agar tidak membebani kas.',
+              netizenReaction: 'Ongkos naik duluan, bus umumnya kapan nyampe ke kompleks kami?!',
+            },
+          },
+        ],
+      };
+    },
+  },
+  {
+    id: 'eco-property-bubble',
+    minTier: 2,
+    maxTier: 4,
+    category: 'parliament',
+    weight: (s, c) => (c.id === 'boom' || s.economy.gdpGrowth >= 4.2 ? 5 : 0),
+    build: (s) => {
+      const { worstProv } = getTargetProvinces(s);
+      return {
+        id: `inbox-prop-${s.week}`,
+        templateId: 'eco-property-bubble',
+        sender: 'Komunitas Pekerja Muda & Penyewa',
+        category: 'parliament',
+        title: `Lonjakan Harga Sewa Rumah & Gentrifikasi di ${worstProv.name}`,
+        body: `Ekonomi yang tumbuh kencang (${s.economy.gdpGrowth}%) membuat pengembang memborong lahan, mendorong harga kos & hunian pekerja naik tajam.`,
+        mandatory: true,
+        resolved: false,
+        choices: [
+          {
+            id: 'rent-cap-housing',
+            label: 'Bangun Rusun Terjangkau & Batasi Kenaikan Sewa (-9M)',
+            hint: 'Kas -9M, Approval +5, Rakyat +7, Oligarki -5',
+            effects: {
+              treasury: -9,
+              approval: 5,
+              politicalCapital: 4,
+              economy: -4,
+              targetProvinceId: worstProv.id,
+              provinceUnrest: -7,
+              provinceSupport: 6,
+              factions: { public: 7, oligarch: -5 },
+              logText: `Program hunian terjangkau diluncurkan untuk pekerja muda di ${worstProv.name}.`,
+              netizenReaction: 'Akhirnya ada yang mikirin anak muda yang kejepit harga kontrakan!',
+            },
+          },
+          {
+            id: 'free-market-prop',
+            label: 'Biarkan Mekanisme Pasar Properti Berjalan (+8M Pajak)',
+            hint: 'Kas +8M, Oligarki +7, Rakyat -5',
+            effects: {
+              treasury: 8,
+              approval: -3,
+              economy: 4,
+              factions: { oligarch: 7, public: -5 },
+              logText: 'Pasar properti dibiarkan bebas sehingga mendongkrak pemasukan pajak.',
+              netizenReaction: 'Pengembang makin tajir, pekerja makin terlempar ke pinggiran kota!',
+            },
+          },
+        ],
+      };
+    },
+  },
+  {
+    id: 'eco-credit-crunch',
+    minTier: 2,
+    maxTier: 4,
+    category: 'crisis',
+    weight: (s, c) =>
+      c.id === 'debt_crunch' || s.economy.interestRate >= 5.5 || s.economy.gdpGrowth < 3.0 ? 5 : 1.2,
+    build: (s) => ({
+      id: `inbox-credit-${s.week}`,
+      templateId: 'eco-credit-crunch',
+      sender: 'Asosiasi Perbankan & UMKM',
+      category: 'crisis',
+      title: `Suku Bunga ${s.economy.interestRate}% Menekan Kredit Usaha Kecil`,
+      body: `Tingginya biaya pinjaman membuat pengajuan kredit modal kerja seret dan memicu kekhawatiran kredit macet di sektor riil.`,
+      mandatory: true,
+      resolved: false,
+      choices: [
+        {
+          id: 'interest-subsidy',
+          label: 'Subsidi Bunga Kredit Mikro UMKM (-8M)',
+          hint: 'Kas -8M, Approval +4, Rakyat +5, Oligarki +2',
+          effects: {
+            treasury: -8,
+            approval: 4,
+            politicalCapital: 4,
+            factions: { public: 5, oligarch: 2 },
+            logText: 'Skema subsidi bunga kredit mikro mencegah kebangkrutan usaha kecil.',
+            netizenReaction: 'Bunga kredit turun buat pedagang kecil—ini baru kebijakan pro-riil!',
+          },
+        },
+        {
+          id: 'bank-caution',
+          label: 'Perketat Syarat Kredit Demi Keamanan Bank',
+          hint: 'Oligarki +4, Parlemen +2, Rakyat -4',
+          effects: {
+            approval: -2,
+            factions: { oligarch: 4, parliament: 2, public: -4 },
+            logText: 'Regulasi kehati-hatian perbankan diperketat di tengah suku bunga tinggi.',
+            netizenReaction: 'Bank selamat, tapi pedagang pasar disuruh cari modal ke mana?!',
+          },
+        },
+      ],
+    }),
+  },
+
+  // === PROVINCE ROLE SPECIALTY STORIES (TIER 2-4) ===
+  {
+    id: 'prov-port-logistics',
+    minTier: 2,
+    maxTier: 4,
+    category: 'crisis',
+    weight: (s) => (s.map.provinces.some((p) => p.role === 'port') ? 4 : 0),
+    build: (s) => {
+      const portProv =
+        s.map.provinces.find((p) => p.role === 'port') ?? getTargetProvinces(s).worstProv;
+      return {
+        id: `inbox-port-${s.week}`,
+        templateId: 'prov-port-logistics',
+        sender: `Otoritas Pelabuhan ${portProv.name}`,
+        category: 'crisis',
+        title: `Antrean Kontainer & Pungli Bongkar Muat di Pelabuhan ${portProv.name}`,
+        body: `Keterlambatan logistik pelabuhan menghambat pasokan barang dan ikut mendorong kenaikan biaya distribusi (inflasi ${s.economy.inflation.toFixed(1)}%).`,
+        mandatory: true,
+        resolved: false,
+        choices: [
+          {
+            id: 'clean-port',
+            label: 'Sidak Digitalisasi Pelabuhan & Pecat Oknum (-6M)',
+            hint: 'Kas -6M, Approval +5, Oligarki +4, Rakyat +4, Unrest -6%',
+            effects: {
+              treasury: -6,
+              approval: 5,
+              politicalCapital: 4,
+              targetProvinceId: portProv.id,
+              provinceUnrest: -6,
+              provinceSupport: 5,
+              factions: { public: 4, oligarch: 4 },
+              logText: `Pembersihan pungli dan digitalisasi bongkar muat di pelabuhan ${portProv.name}.`,
+              netizenReaction: 'Waktu tunggu kontainer turun drastis! Harga barang harusnya ikut aman.',
+            },
+          },
+          {
+            id: 'port-concession',
+            label: 'Serahkan Pengelolaan Terminal ke Konsorsium Swasta (+11M)',
+            hint: 'Kas +11M, Oligarki +7, Rakyat -4',
+            effects: {
+              treasury: 11,
+              approval: -2,
+              targetProvinceId: portProv.id,
+              provinceUnrest: 3,
+              factions: { oligarch: 7, public: -4 },
+              logText: `Konsesi terminal pelabuhan ${portProv.name} menambah kas +11M.`,
+              netizenReaction: 'Aset strategis diserahkan ke swasta lagi demi dana cepat...',
+            },
+          },
+        ],
+      };
+    },
+  },
+  {
+    id: 'prov-mining-conflict',
+    minTier: 2,
+    maxTier: 4,
+    category: 'crisis',
+    weight: (s) => (s.map.provinces.some((p) => p.role === 'mining') ? 4.2 : 0),
+    build: (s) => {
+      const mineProv =
+        s.map.provinces.find((p) => p.role === 'mining') ?? getTargetProvinces(s).worstProv;
+      return {
+        id: `inbox-mining-${s.week}`,
+        templateId: 'prov-mining-conflict',
+        sender: `Warga & Aktivis Lingkungan ${mineProv.name}`,
+        category: 'crisis',
+        title: `Konflik Limbah Tambang vs Royalti Daerah di ${mineProv.name}`,
+        body: `Truk tambang merusak jalan warga dan air sungai mulai keruh, sementara perusahaan menawarkan setoran royalti besar jika operasi diperluas.`,
+        mandatory: true,
+        resolved: false,
+        choices: [
+          {
+            id: 'suspend-mine',
+            label: 'Hentikan Sementara & Wajibkan Pemulihan Lingkungan',
+            hint: 'Approval +5, Rakyat +7, Unrest -10%, Oligarki -7',
+            effects: {
+              approval: 5,
+              politicalCapital: 4,
+              targetProvinceId: mineProv.id,
+              provinceUnrest: -10,
+              provinceSupport: 7,
+              factions: { public: 7, oligarch: -7 },
+              logText: `Operasi tambang bermasalah di ${mineProv.name} dibekukan hingga limbah ditangani.`,
+              netizenReaction: 'Berani melawan taipan tambang demi sungai warga! Respect!',
+            },
+          },
+          {
+            id: 'take-royalty',
+            label: 'Izinkan Ekspansi dengan Dana Kompensasi (+15M)',
+            hint: 'Kas +15M, Oligarki +8, Rakyat -6, Unrest +8%',
+            effects: {
+              treasury: 15,
+              approval: -4,
+              targetProvinceId: mineProv.id,
+              provinceUnrest: 8,
+              factions: { oligarch: 8, public: -6 },
+              logText: `Ekspansi tambang di ${mineProv.name} menambah kas +15M tetapi memicu protes warga.`,
+              netizenReaction: 'Uangnya masuk kas pusat, penyakit limbahnya ditanggung warga lokal!',
+            },
+          },
+        ],
+      };
+    },
+  },
+  {
+    id: 'prov-border-smuggle',
+    minTier: 2,
+    maxTier: 4,
+    category: 'crisis',
+    weight: (s) =>
+      s.map.provinces.some((p) => p.role === 'border') &&
+      (s.economy.inflation >= 5.0 || s.economy.subsidyLevel === 'minimal')
+        ? 4.8
+        : s.map.provinces.some((p) => p.role === 'border')
+        ? 2.2
+        : 0,
+    build: (s) => {
+      const borderProv =
+        s.map.provinces.find((p) => p.role === 'border') ?? getTargetProvinces(s).worstProv;
+      return {
+        id: `inbox-border-${s.week}`,
+        templateId: 'prov-border-smuggle',
+        sender: `Satgas Perbatasan ${borderProv.name}`,
+        category: 'crisis',
+        title: `Penyelundupan Barang Murah di Jalur Tikus ${borderProv.name}`,
+        body: `Selisih harga akibat inflasi (${s.economy.inflation.toFixed(1)}%) memicu penyelundupan pangan lintas batas. Warga perbatasan justru bergantung pada pasokan murah itu.`,
+        mandatory: true,
+        resolved: false,
+        choices: [
+          {
+            id: 'border-subsidy',
+            label: 'Bangun Pasar Perbatasan Resmi & Subsidi Distribusi (-7M)',
+            hint: 'Kas -7M, Unrest -8%, Rakyat +5, Militer +3',
+            effects: {
+              treasury: -7,
+              approval: 4,
+              politicalCapital: 4,
+              targetProvinceId: borderProv.id,
+              provinceUnrest: -8,
+              provinceSupport: 6,
+              factions: { public: 5, military: 3 },
+              logText: `Pasar resmi dan logistik perbatasan dibuka di ${borderProv.name}.`,
+              netizenReaction: 'Solusi manusiawi! Warga perbatasan dapat harga wajar tanpa selundupan!',
+            },
+          },
+          {
+            id: 'border-raid',
+            label: 'Razia Total Aparat & Tutup Jalur Lintas',
+            hint: 'Militer +6, Unrest +6%, Rakyat -4',
+            effects: {
+              approval: -2,
+              targetProvinceId: borderProv.id,
+              provinceUnrest: 6,
+              factions: { military: 6, public: -4 },
+              logText: `Operasi penertiban ketat digelar di perbatasan ${borderProv.name}.`,
+              netizenReaction: 'Razia terus sih oke, tapi kirim sembako murah ke perbatasan dong!',
+            },
+          },
+        ],
+      };
+    },
+  },
+
+  // === IDEOLOGY, CAREER AGE & TENURE STORIES ===
+  {
+    id: 'pol-ideology-shift',
+    minTier: 2,
+    maxTier: 4,
+    category: 'parliament',
+    weight: () => 3.5,
+    build: (s) => {
+      if (s.ideology === 'authoritarian') {
+        return {
+          id: `inbox-ideo-auth-${s.week}`,
+          templateId: 'pol-ideology-shift',
+          sender: 'Komisi Hak Sipil & Kampus',
+          category: 'parliament',
+          title: 'Petisi Nasional Menuntut Pelonggaran Aturan Keamanan',
+          body: `Di bawah haluan ${IDEOLOGY_META[s.ideology].label}, akademisi dan aktivis mendesak pembatasan wewenang aparat terhadap aksi damai.`,
+          mandatory: true,
+          resolved: false,
+          choices: [
+            {
+              id: 'ease-rules',
+              label: 'Beri Ruang Ekspresi & Dialog Terbuka',
+              hint: 'Rakyat +6, Approval +4, Otoritas -6, Militer -4',
+              effects: {
+                approval: 4,
+                authority: -6,
+                politicalCapital: 3,
+                factions: { public: 6, military: -4 },
+                logText: 'Aturan aksi penyampaian pendapat sedikit dilonggarkan.',
+                netizenReaction: 'Mulai agak lega ruang bicaranya, jangan cuma janji ya!',
+              },
+            },
+            {
+              id: 'hold-order',
+              label: 'Pertahankan Ketertiban Demi Stabilitas Ekonomi',
+              hint: 'Militer +6, Otoritas +4, Rakyat -5',
+              effects: {
+                approval: -2,
+                authority: 4,
+                factions: { military: 6, public: -5 },
+                logText: 'Pendekatan keamanan penuh dipertahankan untuk menjaga stabilitas.',
+                netizenReaction: 'Stabilitas terus alasannya, suara kritis makin sulit bernapas.',
+              },
+            },
+          ],
+        };
+      }
+      if (s.ideology === 'socialist') {
+        return {
+          id: `inbox-ideo-soc-${s.week}`,
+          templateId: 'pol-ideology-shift',
+          sender: 'Serikat Pekerja & Dewan Ekonomi',
+          category: 'parliament',
+          title: 'Desakan Ambil Alih Aset Strategis & Layanan Publik Gratis',
+          body: `Basis pendukung haluan Sosialis Populis menuntut perluasan peran negara di sektor pangan dan transportasi.`,
+          mandatory: true,
+          resolved: false,
+          choices: [
+            {
+              id: 'expand-public',
+              label: 'Perkuat Perusahaan Publik & Tarif Bersubsidi (-10M)',
+              hint: 'Kas -10M, Rakyat +7, Ekonomi -6, Oligarki -6',
+              effects: {
+                treasury: -10,
+                approval: 5,
+                economy: -6,
+                factions: { public: 7, oligarch: -6 },
+                logText: 'Peran layanan publik negara diperluas secara signifikan.',
+                netizenReaction: 'Transportasi dan layanan dasar milik rakyat! Ini baru komitmen!',
+              },
+            },
+            {
+              id: 'mixed-model',
+              label: 'Gandeng Kemitraan Swasta Terbatas (+5M)',
+              hint: 'Kas +5M, Oligarki +5, Rakyat -3',
+              effects: {
+                treasury: 5,
+                economy: 4,
+                factions: { oligarch: 5, public: -3 },
+                logText: 'Skema campuran negara-swasta dipilih agar kas tetap aman.',
+                netizenReaction: 'Katanya populis tapi masih ngasih porsi ke swasta juga...',
+              },
+            },
+          ],
+        };
+      }
+      if (s.ideology === 'technocrat') {
+        return {
+          id: `inbox-ideo-tek-${s.week}`,
+          templateId: 'pol-ideology-shift',
+          sender: 'Serikat Pegawai & Pelaku Usaha',
+          category: 'parliament',
+          title: 'Protes Otomatisasi Birokrasi & Pemangkasan Prosedur',
+          body: `Kebijakan efisiensi berbasis data ala Teknokrat memangkas meja birokrasi, namun pegawai lama dan kelompok buruh memprotes hilangnya posisi kerja.`,
+          mandatory: true,
+          resolved: false,
+          choices: [
+            {
+              id: 'retrain-staff',
+              label: 'Sediakan Dana Pelatihan Ulang Pegawai (-6M)',
+              hint: 'Kas -6M, Approval +4, Moral Tim +6, Rakyat +4',
+              effects: {
+                treasury: -6,
+                approval: 4,
+                cabinetMorale: 6,
+                factions: { public: 4, oligarch: 3 },
+                logText: 'Program pelatihan ulang membuat transformasi digital berjalan mulus.',
+                netizenReaction: 'Efisiensi jalan tapi nasib pekerja tetap dipikirin. Cerdas!',
+              },
+            },
+            {
+              id: 'pure-efficiency',
+              label: 'Lanjutkan Efisiensi Tanpa Kompromi (+6M Hemat)',
+              hint: 'Kas +6M, Oligarki +6, Rakyat -4, Moral Tim -5',
+              effects: {
+                treasury: 6,
+                cabinetMorale: -5,
+                factions: { oligarch: 6, public: -4 },
+                logText: 'Perampingan birokrasi dijalankan penuh demi efisiensi anggaran.',
+                netizenReaction: 'Terlalu dingin kayak kalkulator, tidak melihat dampak manusianya!',
+              },
+            },
+          ],
+        };
+      }
+      return {
+        id: `inbox-ideo-ref-${s.week}`,
+        templateId: 'pol-ideology-shift',
+        sender: 'Forum Demokrasi & Koalisi',
+        category: 'parliament',
+        title: 'Debat Prosedur Lambat vs Aksi Cepat Pemerintah',
+        body: `Publik mengeluhkan pembahasan kebijakan di parlemen berjalan bertele-tele sementara persoalan di lapangan mendesak.`,
+        mandatory: true,
+        resolved: false,
+        choices: [
+          {
+            id: 'fast-consensus',
+            label: 'Gelar Rapat Maraton Lintas Fraksi (Stamina -12)',
+            hint: 'Stamina -12, Parlemen +6, Modal Politik +5, Approval +3',
+            effects: {
+              stamina: -12,
+              stress: 5,
+              approval: 3,
+              politicalCapital: 5,
+              factions: { parliament: 6, public: 3 },
+              logText: 'Kompromi lintas fraksi berhasil mempercepat pengesahan agenda publik.',
+              netizenReaction: 'Nah gitu dong, debat boleh panas tapi keputusan tetap keluar!',
+            },
+          },
+          {
+            id: 'bypass-noise',
+            label: 'Terbitkan Peraturan Cepat Tanpa Menunggu Sidang',
+            hint: 'Otoritas +6, Parlemen -6, Modal Politik +3',
+            effects: {
+              authority: 6,
+              politicalCapital: 3,
+              factions: { parliament: -6, military: 3 },
+              logText: 'Peraturan eksekutif cepat diambil untuk memotong kebuntuan dewan.',
+              netizenReaction: 'Cepat sih, tapi hati-hati menabrak mekanisme demokrasi!',
+            },
+          },
+        ],
+      };
+    },
+  },
+  {
+    id: 'car-tenure-fatigue',
+    minTier: 1,
+    maxTier: 4,
+    category: 'intel',
+    weight: (s) => (s.tenureInCurrentTier >= 2 || s.president.age >= 58 || s.president.age <= 31 ? 4.5 : 1.2),
+    build: (s) => {
+      const isYoung = s.president.age <= 34;
+      const isSenior = s.president.age >= 58;
+      return {
+        id: `inbox-tenure-${s.week}`,
+        templateId: 'car-tenure-fatigue',
+        sender: 'Survei Opini Publik',
+        category: 'intel',
+        title: isSenior
+          ? `Isu Stamina & Regenerasi di Usia ${s.president.age} Tahun`
+          : isYoung
+          ? `Ujian Jam Terbang Pemimpin Muda (${s.president.age} Thn)`
+          : `Evaluasi ${s.tenureInCurrentTier + 1} Tahun Menjabat: Jenuh atau Dipercaya?`,
+        body: isSenior
+          ? `Lawan politik menyoroti faktor usia (${s.president.age} thn) dan jadwal padatmu, mempertanyakan apakah ritme kerja masih segesit dulu.`
+          : isYoung
+          ? `Politisi senior meremehkan pengalamanmu di usia ${s.president.age} thn, sementara generasi muda menaruh ekspektasi tinggi.`
+          : `Setelah ${s.tenureInCurrentTier + 1} tahun di posisi ini, pemilih mulai menagih terobosan baru agar pemerintahan tidak terasa jalan di tempat.`,
+        mandatory: true,
+        resolved: false,
+        choices: [
+          {
+            id: 'townhall-fresh',
+            label: 'Gelar Dialog Terbuka & Tunjukkan Gagasan Baru (Stamina -12)',
+            hint: 'Approval +5, Modal Politik +5, Rakyat +5, Stamina -12',
+            effects: {
+              stamina: -12,
+              stress: 4,
+              approval: 5,
+              politicalCapital: 5,
+              factions: { public: 5 },
+              logText: 'Dialog terbuka menyegarkan kembali kepercayaan pemilih.',
+              netizenReaction: 'Terlepas dari usia dan lamanya menjabat, gagasannya masih relevan!',
+            },
+          },
+          {
+            id: 'delegate-team',
+            label: 'Perkuat Delegasi ke Tim & Fokus Strategi Inti',
+            hint: 'Stamina +6, Stres -5, Moral Tim +6, Parlemen +3',
+            effects: {
+              stamina: 6,
+              stress: -5,
+              cabinetMorale: 6,
+              factions: { parliament: 3 },
+              logText: 'Pendelegasian tugas memperkuat soliditas tim dan menjaga stamina.',
+              netizenReaction: 'Tim di belakangnya makin kelihatan kerja kompaknya minggu ini.',
+            },
+          },
+        ],
+      };
+    },
   },
   {
     id: 'soc-viral-satire',
@@ -1600,6 +2338,143 @@ const OPTIONAL_MEMOS: StoryTemplate[] = [
       };
     },
   },
+  {
+    id: 'memo-cabinet-synergy',
+    minTier: 1,
+    maxTier: 4,
+    category: 'cabinet',
+    weight: (s) =>
+      s.cabinet.some((c) => !c.minister || c.minister.morale < 65) ? 4 : 1.5,
+    build: (s) => {
+      const tierMeta = CAREER_TIER_META[s.careerTier];
+      const lowStaff = s.cabinet.find((c) => c.minister && c.minister.morale < 65)?.minister;
+      return {
+        id: `memo-cab-${s.week}`,
+        templateId: 'memo-cabinet-synergy',
+        sender: `Sekretariat ${tierMeta.staffTitle}`,
+        category: 'cabinet',
+        title: lowStaff
+          ? `Catatan Internal: Moral ${lowStaff.name} Perlu Diperhatikan`
+          : `Laporan Koordinasi ${tierMeta.staffTitle} Minggu ${s.week}`,
+        body: lowStaff
+          ? `Tekanan kerja membuat moral ${lowStaff.name} turun ke ${lowStaff.morale}%. Rapat konsolidasi singkat bisa memulihkan kekompakan tim.`
+          : `Tim ${tierMeta.staffTitle} siap menyelaraskan program minggu ini sesuai arah kebijakan pajak (${s.economy.taxRate}) dan subsidi (${s.economy.subsidyLevel}).`,
+        mandatory: false,
+        resolved: false,
+        choices: [
+          {
+            id: 'team-huddle',
+            label: 'Kirim Apresiasi & Arahan Singkat ke Tim',
+            hint: 'Opsional: Moral Tim +5, Stamina -4',
+            effects: {
+              stamina: -4,
+              cabinetMorale: 5,
+              politicalCapital: 1,
+              logText: `Arahan penyemangat dikirim kepada seluruh ${tierMeta.staffTitle}.`,
+              netizenReaction: 'Tim kabinet kelihatan makin solid di awal pekan.',
+            },
+          },
+        ],
+      };
+    },
+  },
+  {
+    id: 'memo-media-trend',
+    minTier: 1,
+    maxTier: 4,
+    category: 'intel',
+    weight: () => 2.8,
+    build: (s, _rng, climate) => ({
+      id: `memo-media-${s.week}`,
+      templateId: 'memo-media-trend',
+      sender: 'Tim Riset Tren Sosmed',
+      category: 'intel',
+      title: `Tren Algoritma Minggu ${s.week}: Isu "${climate.label}" Mendominasi`,
+      body: `Pemirsa sedang sensitif terhadap topik ${climate.label.toLowerCase()} dan kebijakan ${s.economy.censorshipActive ? 'pembatasan media' : `subsidi ${sLabelSubsidy(s.economy.subsidyLevel)}`}. Memilih gaya pidato yang selaras di hari Jumat akan mendongkrak skor siaran Sabtu.`,
+      mandatory: false,
+      resolved: false,
+      choices: [
+        {
+          id: 'prep-talking-points',
+          label: 'Susun Poin Bicara Berbasis Data (+2 Modal Politik)',
+          hint: 'Opsional: Modal Politik +2, Stamina -4',
+          effects: {
+            stamina: -4,
+            politicalCapital: 2,
+            factions: { public: 1 },
+            logText: 'Tim media merampungkan poin bicara berbasis data untuk akhir pekan.',
+            netizenReaction: 'Siap-siap mantau live Sabtu besok, jangan sampai blunder!',
+          },
+        },
+      ],
+    }),
+  },
+  {
+    id: 'memo-fiscal-advisor',
+    minTier: 2,
+    maxTier: 4,
+    category: 'parliament',
+    weight: (s) => (s.economy.debt > 0 || s.economy.treasury >= s.careerTier * 28 ? 3.5 : 1),
+    build: (s) => ({
+      id: `memo-fiscal-${s.week}`,
+      templateId: 'memo-fiscal-advisor',
+      sender: 'Penasihat Fiskal & Anggaran',
+      category: 'parliament',
+      title:
+        s.economy.debt > 0
+          ? `Proyeksi Beban Bunga Utang (${s.economy.debt}M @ ${s.economy.interestRate}%)`
+          : `Strategi Optimalisasi Kas Surplus (${s.economy.treasury.toFixed(0)}M)`,
+      body:
+        s.economy.debt > 0
+          ? `Cicilan bunga mingguan terus berjalan. Memangkas utang atau menggenjot GDP (${s.economy.gdpGrowth}%) disarankan sebelum tekanan pasar membesar.`
+          : `Dengan kas yang sehat, proyek wilayah atau Focus Tree bisa dipercepat untuk menjaga kepuasan warga tetap tinggi.`,
+      mandatory: false,
+      resolved: false,
+      choices: [
+        {
+          id: 'note-fiscal',
+          label: 'Terapkan Efisiensi Administrasi Kantor (+3M Kas)',
+          hint: 'Opsional: Kas +3M, Stres +2%',
+          effects: {
+            treasury: 3,
+            stress: 2,
+            logText: 'Penghematan administrasi rutin menyisihkan +3M untuk kas.',
+            netizenReaction: 'Lumayan ada penghematan biaya rapat rutin pejabat!',
+          },
+        },
+      ],
+    }),
+  },
+  {
+    id: 'memo-diplomacy-cable',
+    minTier: 4,
+    maxTier: 4,
+    category: 'intel',
+    weight: () => 3,
+    build: (s) => ({
+      id: `memo-dip-${s.week}`,
+      templateId: 'memo-diplomacy-cable',
+      sender: 'Atase Perdagangan Luar Negeri',
+      category: 'intel',
+      title: `Laporan Pasar Global: Barat ${s.geopolitics.west}% · Timur ${s.geopolitics.east}%`,
+      body: `Mitra dagang internasional mengamati stabilitas inflasi (${s.economy.inflation.toFixed(1)}%) dan konsistensi kebijakan pajak (${s.economy.taxRate}) sebelum menambah kontrak ekspor.`,
+      mandatory: false,
+      resolved: false,
+      choices: [
+        {
+          id: 'send-trade-signal',
+          label: 'Kirim Sinyal Ramah Investasi & Kepastian Hukum',
+          hint: 'Opsional: Oligarki +3, Modal Politik +1',
+          effects: {
+            politicalCapital: 1,
+            factions: { oligarch: 3 },
+            logText: 'Atase dagang menyampaikan komitmen stabilitas ekonomi ke mitra luar negeri.',
+            netizenReaction: 'Pasar luar negeri respon positif, semoga ekspor UMKM ikut kebagian!',
+          },
+        },
+      ],
+    }),
+  },
 ];
 
 export function buildWeeklyInbox(state: GameState, rng: SeededRNG): InboxMessage[] {
@@ -1676,6 +2551,7 @@ function pickOutletAndReporter(
       { outlet: 'Live Warga Kecamatan', reporter: 'Mbak Sari (Admin Komunitas)' },
       { outlet: 'Radio Suara Desa', reporter: 'Pak Budi (Penyiar Lokal)' },
       { outlet: 'Podcast Pemuda Desa', reporter: 'Aldi Kurnia (Kreator Lokal)' },
+      { outlet: 'Forum Balai Warga Live', reporter: 'Bu Ratna (Ketua PKK)' },
     ]);
   }
   if (tier <= 3) {
@@ -1683,24 +2559,28 @@ function pickOutletAndReporter(
       { outlet: 'TV Daerah Prime Time', reporter: 'Raka Pratama (Jurnalis)' },
       { outlet: 'Podcast Politik Regional', reporter: 'Dina Maharani (Host)' },
       { outlet: 'Forum Redaksi Kota', reporter: 'Hendra Wijaya (Pemred)' },
+      { outlet: 'Meja Bundar Ekonomi Daerah', reporter: 'Sinta Dewi (Analis Regional)' },
     ]);
   }
   if (state.economy.censorshipActive) {
     return rng.pick([
       { outlet: 'Siaran Resmi Kenegaraan', reporter: 'Anchor Resmi (Dengan Live Chat Publik)' },
       { outlet: 'Konferensi Pers Istana', reporter: 'Nadia Kusuma (Koresponden)' },
+      { outlet: 'Forum Pimpinan Redaksi', reporter: 'Hendra Wijaya (Moderator)' },
     ]);
   }
   if (category === 'economy') {
     return rng.pick([
       { outlet: 'TV Bisnis & Ekonomi', reporter: 'Kevin Tanoto (Analis Pasar)' },
       { outlet: 'Forum Ekonomi Nasional', reporter: 'Raka Pratama (Jurnalis Ekonomi)' },
+      { outlet: 'Kamar Dagang Live Talk', reporter: 'Larasati Putri (Ekonom Senior)' },
     ]);
   }
   return rng.pick([
     { outlet: 'TV Nasional "Mata Publik"', reporter: 'Raka Pratama (Presenter)' },
     { outlet: 'PodCast Nusantara Live', reporter: 'Dina Maharani (Host Podcast)' },
     { outlet: 'Debat Redaksi Malam', reporter: 'Nadia Kusuma (Jurnalis Investigasi)' },
+    { outlet: 'Townhall Mahasiswa & Publik', reporter: 'Bagas Ardianto (Moderator Kampus)' },
   ]);
 }
 
@@ -2510,6 +3390,520 @@ const BROADCAST_TEMPLATES: BroadcastTemplate[] = [
       };
     },
   },
+  // === 12 ADDITIONAL INTERVIEW / BROADCAST TEMPLATES ===
+  {
+    id: 'bq-energy-cost',
+    category: 'economy',
+    minTier: 1,
+    maxTier: 4,
+    weight: (s, c) =>
+      c.id === 'high_inflation' || c.id === 'stagflation' || s.economy.subsidyLevel === 'minimal'
+        ? 6.5
+        : 2,
+    build: (s, rng) => {
+      const { outlet, reporter } = pickOutletAndReporter(s, rng, 'economy');
+      return {
+        id: `bq-energy-${s.week}`,
+        templateId: 'bq-energy-cost',
+        topicTag: 'Biaya Energi & Transportasi',
+        contextNote: `Inflasi ${s.economy.inflation.toFixed(1)}% · Subsidi ${sLabelSubsidy(s.economy.subsidyLevel)}`,
+        outlet,
+        reporter,
+        question: `Ongkos transportasi dan tarif energi ikut membebani pengeluaran harian warga. Apakah pemerintah siap menambah bantalan energi atau tetap mengejar efisiensi kas?`,
+        options: finalizeOptions(s, [
+          {
+            id: 'energy-shield',
+            label: '“Angkutan umum dan pelaku usaha kecil akan mendapat skema tarif energi khusus!”',
+            tone: 'populist',
+            approvalDelta: 5,
+            viralDelta: 15,
+            cabinetMoraleDelta: 2,
+            politicalCapitalDelta: 4,
+            factionsDelta: { public: 6, oligarch: -2 },
+            stressDelta: 3,
+            netizenReply: 'Nah gitu dong, selamatkan ongkos harian pekerja dulu!',
+          },
+          {
+            id: 'energy-grid',
+            label: '“Jangka menengahnya adalah efisiensi logistik dan transisi energi murah berbasis data.”',
+            tone: 'technocrat',
+            approvalDelta: 3,
+            viralDelta: 8,
+            cabinetMoraleDelta: 4,
+            politicalCapitalDelta: 3,
+            factionsDelta: { oligarch: 5, parliament: 2 },
+            stressDelta: 2,
+            netizenReply: 'Visinya bagus, jangan kelamaan nunggu realisasinya aja!',
+          },
+          {
+            id: 'energy-strict',
+            label: '“Kami awasi SPBU dan distribusi energi—yang main curang langsung dicabut izinnya!”',
+            tone: 'firm',
+            approvalDelta: 4,
+            viralDelta: 14,
+            cabinetMoraleDelta: 2,
+            politicalCapitalDelta: 3,
+            factionsDelta: { military: 4, public: 3 },
+            stressDelta: 3,
+            netizenReply: 'Tegas! Mafia distribusi energi memang harus disikat!',
+          },
+        ]),
+      };
+    },
+  },
+  {
+    id: 'bq-investor-confidence',
+    category: 'economy',
+    minTier: 2,
+    maxTier: 4,
+    weight: (s, c) =>
+      s.economy.taxRate === 'high' || c.id === 'debt_crunch' || c.id === 'boom' ? 6 : 2,
+    build: (s, rng) => {
+      const { outlet, reporter } = pickOutletAndReporter(s, rng, 'economy');
+      return {
+        id: `bq-inv-${s.week}`,
+        templateId: 'bq-investor-confidence',
+        topicTag: 'Iklim Investasi & Pasar',
+        contextNote: `GDP ${s.economy.gdpGrowth.toFixed(1)}% · Bunga ${s.economy.interestRate}% · Pajak ${s.economy.taxRate}`,
+        outlet,
+        reporter,
+        question: `Dengan suku bunga ${s.economy.interestRate}% dan tarif pajak "${s.economy.taxRate}", pelaku pasar menimbang kepastian iklim usaha. Pesan apa yang Anda sampaikan ke investor?`,
+        options: finalizeOptions(s, [
+          {
+            id: 'inv-certainty',
+            label: '“Kepastian hukum dan percepatan izin adalah prioritas kami tanpa mengorbankan hak pekerja.”',
+            tone: 'technocrat',
+            approvalDelta: 4,
+            viralDelta: 9,
+            cabinetMoraleDelta: 4,
+            politicalCapitalDelta: 4,
+            factionsDelta: { oligarch: 5, public: 2 },
+            stressDelta: 2,
+            netizenReply: 'Seimbang nih—investor tenang, buruh juga gak dikorbankan!',
+          },
+          {
+            id: 'inv-people',
+            label: '“Investasi harus tunduk pada kepentingan warga lokal, bukan sebaliknya!”',
+            tone: 'populist',
+            approvalDelta: 5,
+            viralDelta: 17,
+            cabinetMoraleDelta: 1,
+            politicalCapitalDelta: 4,
+            factionsDelta: { public: 6, oligarch: -4 },
+            stressDelta: 3,
+            netizenReply: 'Mantap! Jangan sampai warga sendiri jadi penonton di daerahnya!',
+          },
+          {
+            id: 'inv-joke',
+            label: '“Pasar jangan gampang baper—data pertumbuhan kami membuktikan arah kerja yang nyata!”',
+            tone: 'satire',
+            approvalDelta: 3,
+            viralDelta: 20,
+            cabinetMoraleDelta: 2,
+            politicalCapitalDelta: 3,
+            factionsDelta: { public: 4, oligarch: -1 },
+            stressDelta: 2,
+            netizenReply: 'WKWKWK "pasar jangan baper"! Bakal jadi headline koran bisnis besok!',
+          },
+        ]),
+      };
+    },
+  },
+  {
+    id: 'bq-bill-legacy',
+    category: 'policy',
+    minTier: 2,
+    maxTier: 4,
+    weight: (s) => (s.enactedBillIds.length > 0 ? 7 : 0),
+    build: (s, rng) => {
+      const { outlet, reporter } = pickOutletAndReporter(s, rng, 'policy');
+      const latestId = s.enactedBillIds[s.enactedBillIds.length - 1];
+      const billTitle = STRATEGIC_BILLS.find((b) => b.id === latestId)?.title ?? 'RUU Strategis';
+      return {
+        id: `bq-bill-${s.week}`,
+        templateId: 'bq-bill-legacy',
+        topicTag: 'Dampak Legalisasi RUU',
+        contextNote: `RUU Terakhir: ${billTitle}`,
+        outlet,
+        reporter,
+        question: `Pengesahan "${billTitle}" memicu pro-kontra tajam di masyarakat dan parlemen. Mengapa Anda ngotot meloloskan aturan tersebut?`,
+        options: finalizeOptions(s, [
+          {
+            id: 'bill-defend',
+            label: '“Aturan ini dibutuhkan untuk membenahi struktur kekuasaan dan anggaran jangka panjang!”',
+            tone: 'firm',
+            approvalDelta: 4,
+            viralDelta: 14,
+            cabinetMoraleDelta: 4,
+            politicalCapitalDelta: 4,
+            factionsDelta: { parliament: 3, military: 2 },
+            stressDelta: 3,
+            netizenReply: 'Berani pasang badan buat RUU yang disahkan—ditunggu dampaknya!',
+          },
+          {
+            id: 'bill-review',
+            label: '“Kami terbuka mengevaluasi aturan turunannya bersama masyarakat sipil.”',
+            tone: 'populist',
+            approvalDelta: 5,
+            viralDelta: 15,
+            cabinetMoraleDelta: 2,
+            politicalCapitalDelta: 4,
+            factionsDelta: { public: 6, parliament: -2 },
+            stressDelta: 3,
+            netizenReply: 'Bagus kalau masih mau dengerin masukan aturan pelaksananya!',
+          },
+        ]),
+      };
+    },
+  },
+  {
+    id: 'bq-lifestyle-dynasty',
+    category: 'governance',
+    minTier: 2,
+    maxTier: 4,
+    weight: (s) => (s.president.lifestyleLevel >= 2 || s.president.dynastyCount > 0 ? 7.5 : 0),
+    build: (s, rng) => {
+      const { outlet, reporter } = pickOutletAndReporter(s, rng, 'governance');
+      return {
+        id: `bq-dynasty-${s.week}`,
+        templateId: 'bq-lifestyle-dynasty',
+        topicTag: 'Gaya Hidup & Kekerabatan',
+        contextNote: `Gaya Hidup Lv.${s.president.lifestyleLevel} · Kerabat di Tim: ${s.president.dynastyCount}`,
+        outlet,
+        reporter,
+        question: `Netizen menyoroti gaya hidup elit dan keterlibatan lingkaran dekat Anda di pemerintahan. Bagaimana Anda membantah tudingan konflik kepentingan?`,
+        options: finalizeOptions(s, [
+          {
+            id: 'dyn-merit',
+            label: '“Setiap orang di tim dinilai dari kinerja dan target, bukan kedekatan pribadi!”',
+            tone: 'firm',
+            approvalDelta: 1,
+            viralDelta: 14,
+            cabinetMoraleDelta: 4,
+            politicalCapitalDelta: 2,
+            factionsDelta: { parliament: 2, public: -2 },
+            stressDelta: 5,
+            netizenReply: 'Semua pejabat ngomongnya gitu, padahal di belakang layar bagi-bagi posisi!',
+          },
+          {
+            id: 'dyn-audit',
+            label: '“Saya siap membuka laporan harta kekayaan dan mengevaluasi fasilitas protokoler kami.”',
+            tone: 'populist',
+            approvalDelta: 5,
+            viralDelta: 16,
+            cabinetMoraleDelta: -2,
+            politicalCapitalDelta: 5,
+            factionsDelta: { public: 6 },
+            stressDelta: 4,
+            netizenReply: 'Nah buka aja LHKPN-nya secara transparan biar gak ada fitnah!',
+          },
+          {
+            id: 'dyn-satire',
+            label: '“Saya kerja 7 hari seminggu, masa urusan minum kopi aja dipelototin?”',
+            tone: 'satire',
+            approvalDelta: 2,
+            viralDelta: 22,
+            cabinetMoraleDelta: 1,
+            politicalCapitalDelta: 2,
+            factionsDelta: { public: 2, military: -1 },
+            stressDelta: 3,
+            netizenReply: 'WKWKWK agak nyolot dikit tapi rame banget di live chat!',
+          },
+        ]),
+      };
+    },
+  },
+  {
+    id: 'bq-scandal-integrity',
+    category: 'crisis',
+    minTier: 1,
+    maxTier: 4,
+    weight: (s) =>
+      s.investigationHeat >= 30 || s.cabinet.some((c) => c.minister?.scandalExposed) ? 7.5 : 1.5,
+    build: (s, rng) => {
+      const { outlet, reporter } = pickOutletAndReporter(s, rng, 'crisis');
+      const exposed = s.cabinet.find((c) => c.minister?.scandalExposed)?.minister;
+      return {
+        id: `bq-scandal-${s.week}`,
+        templateId: 'bq-scandal-integrity',
+        topicTag: 'Integritas & Anti-Korupsi',
+        contextNote: `Heat Investigasi: ${s.investigationHeat}%`,
+        outlet,
+        reporter,
+        question: exposed
+          ? `Skandal proyek yang menyeret ${exposed.name} mencoreng citra pemerintahan Anda. Mengapa pengawasan internal bisa kecolongan?`
+          : `Tingginya sorotan investigasi (${s.investigationHeat}%) memicu spekulasi soal transparansi proyek. Apa jaminan Anda bersih dari markup anggaran?`,
+        options: finalizeOptions(s, [
+          {
+            id: 'scand-clean',
+            label: '“Siapa pun yang bermain anggaran akan saya serahkan ke proses hukum tanpa pandang bulu!”',
+            tone: 'firm',
+            approvalDelta: 5,
+            viralDelta: 16,
+            cabinetMoraleDelta: -3,
+            politicalCapitalDelta: 5,
+            factionsDelta: { public: 6, parliament: -2 },
+            stressDelta: 4,
+            netizenReply: 'Buktikan! Jangan cuma pencitraan pas live lalu di belakang damai!',
+          },
+          {
+            id: 'scand-system',
+            label: '“Kami perkuat sistem e-budgeting terbuka agar celah permainan proyek tertutup permanen.”',
+            tone: 'technocrat',
+            approvalDelta: 4,
+            viralDelta: 10,
+            cabinetMoraleDelta: 3,
+            politicalCapitalDelta: 4,
+            factionsDelta: { public: 4, oligarch: 2 },
+            stressDelta: 3,
+            netizenReply: 'Sistem terbuka wajib! Kalau manual terus pasti ada oknum main mata.',
+          },
+        ]),
+      };
+    },
+  },
+  {
+    id: 'bq-age-leadership',
+    category: 'governance',
+    minTier: 1,
+    maxTier: 4,
+    weight: (s) => (s.president.age <= 32 || s.president.age >= 58 ? 6.5 : 2),
+    build: (s, rng) => {
+      const { outlet, reporter } = pickOutletAndReporter(s, rng, 'governance');
+      const isYoung = s.president.age <= 34;
+      return {
+        id: `bq-age-${s.week}`,
+        templateId: 'bq-age-leadership',
+        topicTag: isYoung ? 'Kepemimpinan Muda' : 'Faktor Usia & Stamina',
+        contextNote: `Usia ${s.president.age} Thn · Stamina ${s.president.stamina}/${s.president.maxStamina}`,
+        outlet,
+        reporter,
+        question: isYoung
+          ? `Banyak politisi senior meragukan kematangan Anda di usia ${s.president.age} tahun dalam menghadapi tekanan krisis. Bagaimana Anda menjawabnya?`
+          : `Di usia ${s.president.age} tahun dengan beban kerja tinggi, pengamat menanyakan soal stamina dan regenerasi kepemimpinan. Apakah Anda masih siap tancap gas?`,
+        options: finalizeOptions(s, [
+          {
+            id: 'age-energy',
+            label: isYoung
+              ? '“Usia muda justru membuat saya gesit turun ke lapangan dan paham denyut generasi baru!”'
+              : '“Jam terbang dan ketenangan menghadapi krisis tidak bisa dibeli dalam semalam!”',
+            tone: 'populist',
+            approvalDelta: 5,
+            viralDelta: 17,
+            cabinetMoraleDelta: 3,
+            politicalCapitalDelta: 4,
+            factionsDelta: { public: 5 },
+            stressDelta: 2,
+            netizenReply: isYoung
+              ? 'Muda dan sat-set! Yang tua kadang kebanyakan rapat doang!'
+              : 'Pengalaman memang beda, asal kesehatan tetap dijaga Pak/Bu!',
+          },
+          {
+            id: 'age-data',
+            label: '“Kepemimpinan diukur dari indikator kinerja dan stabilitas, bukan angka di KTP!”',
+            tone: 'technocrat',
+            approvalDelta: 4,
+            viralDelta: 12,
+            cabinetMoraleDelta: 4,
+            politicalCapitalDelta: 3,
+            factionsDelta: { parliament: 3, oligarch: 3 },
+            stressDelta: 2,
+            netizenReply: 'Setuju, yang penting hasilnya nyata buat warga!',
+          },
+        ]),
+      };
+    },
+  },
+  {
+    id: 'bq-incumbent-record',
+    category: 'governance',
+    minTier: 1,
+    maxTier: 4,
+    weight: (s) => (s.tenureInCurrentTier >= 1 || s.totalYearsServed >= 2 ? 5.5 : 0),
+    build: (s, rng) => {
+      const { outlet, reporter } = pickOutletAndReporter(s, rng, 'governance');
+      return {
+        id: `bq-record-${s.week}`,
+        templateId: 'bq-incumbent-record',
+        topicTag: 'Rapor Masa Jabatan',
+        contextNote: `${s.totalYearsServed} Thn Mengabdi · Karir Tier ${s.careerTier}`,
+        outlet,
+        reporter,
+        question: `Sudah ${s.totalYearsServed} tahun Anda mengabdi di panggung pemerintahan. Apa pencapaian paling nyata yang layak membuat warga terus mempercayai Anda?`,
+        options: finalizeOptions(s, [
+          {
+            id: 'rec-track',
+            label: '“Lihat rekam jejak kami: dari proyek wilayah hingga pengawalan ekonomi tetap berjalan!”',
+            tone: 'technocrat',
+            approvalDelta: 4,
+            viralDelta: 11,
+            cabinetMoraleDelta: 5,
+            politicalCapitalDelta: 4,
+            factionsDelta: { parliament: 3, public: 3 },
+            stressDelta: 2,
+            netizenReply: 'Oke rapornya kelihatan, tinggal tuntaskan PR yang masih kurang!',
+          },
+          {
+            id: 'rec-humble',
+            label: '“Kami akui masih banyak PR—karena itu saya butuh kawalan langsung dari warga!”',
+            tone: 'populist',
+            approvalDelta: 5,
+            viralDelta: 16,
+            cabinetMoraleDelta: 2,
+            politicalCapitalDelta: 4,
+            factionsDelta: { public: 6 },
+            stressDelta: 2,
+            netizenReply: 'Jarang-jarang pemimpin mau ngaku masih ada PR, jempol sih!',
+          },
+        ]),
+      };
+    },
+  },
+  {
+    id: 'bq-province-specialty',
+    category: 'crisis',
+    minTier: 2,
+    maxTier: 4,
+    weight: () => 4.2,
+    build: (s, rng) => {
+      const { outlet, reporter } = pickOutletAndReporter(s, rng, 'crisis');
+      const { worstProv } = getTargetProvinces(s);
+      const roleDesc: Record<string, string> = {
+        capital: 'pusat pemerintahan dan jasa',
+        industrial: 'kawasan pabrik dan buruh',
+        agrarian: 'lumbung pangan dan petani',
+        port: 'jalur pelabuhan dan logistik',
+        mining: 'wilayah tambang dan sumber daya',
+        border: 'kawasan perbatasan strategis',
+      };
+      return {
+        id: `bq-prov-${s.week}`,
+        templateId: 'bq-province-specialty',
+        topicTag: `Sorotan Daerah: ${worstProv.name}`,
+        contextNote: `Sektor ${roleDesc[worstProv.role] ?? worstProv.role} · Support ${worstProv.support}%`,
+        outlet,
+        reporter,
+        question: `${worstProv.name} sebagai ${roleDesc[worstProv.role] ?? 'wilayah kunci'} memiliki dukungan ${worstProv.support}% dan unrest ${worstProv.unrest}%. Apa rencana spesifik Anda di sana?`,
+        options: finalizeOptions(s, [
+          {
+            id: 'prov-build',
+            label: `“Kami prioritaskan pembangunan infrastruktur dan layanan publik langsung di ${worstProv.name}!”`,
+            tone: 'populist',
+            approvalDelta: 5,
+            viralDelta: 14,
+            cabinetMoraleDelta: 3,
+            politicalCapitalDelta: 4,
+            factionsDelta: { public: 5 },
+            stressDelta: 3,
+            netizenReply: `Warga ${worstProv.name} dengerin nih, tagih janji pembangunan minggu depan!`,
+          },
+          {
+            id: 'prov-econ',
+            label: `“Kami dongkrak produktivitas sektor unggulan ${worstProv.name} agar daya serap kerja naik.”`,
+            tone: 'technocrat',
+            approvalDelta: 3,
+            viralDelta: 9,
+            cabinetMoraleDelta: 4,
+            politicalCapitalDelta: 3,
+            factionsDelta: { oligarch: 5, parliament: 2 },
+            stressDelta: 2,
+            netizenReply: 'Fokus sektor unggulan masuk akal biar PAD dan ekonomi lokal ikut naik!',
+          },
+        ]),
+      };
+    },
+  },
+  {
+    id: 'bq-tier1-grassroots',
+    category: 'governance',
+    minTier: 1,
+    maxTier: 1,
+    weight: () => 5.5,
+    build: (s, rng) => {
+      const { outlet, reporter } = pickOutletAndReporter(s, rng, 'governance');
+      const { homeProv } = getTargetProvinces(s);
+      return {
+        id: `bq-t1-${s.week}`,
+        templateId: 'bq-tier1-grassroots',
+        topicTag: 'Transparansi Dana Desa',
+        contextNote: `Wilayah ${homeProv.name} · Kas ${s.economy.treasury.toFixed(0)}M`,
+        outlet,
+        reporter,
+        question: `Warga ${homeProv.name} bertanya di grup komunitas soal prioritas penggunaan dana kas (${s.economy.treasury.toFixed(0)}M) minggu ini. Apa laporan terbuka Anda?`,
+        options: finalizeOptions(s, [
+          {
+            id: 't1-board',
+            label: '“Semua rincian kas kami tempel di balai warga dan grup komunitas—nol rahasia!”',
+            tone: 'populist',
+            approvalDelta: 5,
+            viralDelta: 15,
+            cabinetMoraleDelta: 3,
+            politicalCapitalDelta: 5,
+            factionsDelta: { public: 6 },
+            stressDelta: 2,
+            netizenReply: 'Kades/Lurah transparan gini nih yang layak dicalonkan jadi Wali Kota!',
+          },
+          {
+            id: 't1-save',
+            label: '“Kami tahan belanja tak perlu agar cadangan kas siap menghadapi kondisi darurat.”',
+            tone: 'technocrat',
+            approvalDelta: 3,
+            viralDelta: 8,
+            cabinetMoraleDelta: 4,
+            politicalCapitalDelta: 3,
+            factionsDelta: { parliament: 3, oligarch: 2 },
+            stressDelta: 2,
+            netizenReply: 'Hemat boleh, asal jalan berlubang dan saluran air tetap dirawat ya!',
+          },
+        ]),
+      };
+    },
+  },
+  {
+    id: 'bq-opposition-rumor',
+    category: 'crisis',
+    minTier: 2,
+    maxTier: 4,
+    weight: (s) => (s.president.approval < 50 || s.factions.public < 48 ? 7 : 1.8),
+    build: (s, rng) => {
+      const { outlet, reporter } = pickOutletAndReporter(s, rng, 'crisis');
+      return {
+        id: `bq-opp-${s.week}`,
+        templateId: 'bq-opposition-rumor',
+        topicTag: 'Tekanan Oposisi & Kepercayaan Publik',
+        contextNote: `Approval ${s.president.approval}% · Dukungan Rakyat ${s.factions.public}%`,
+        outlet,
+        reporter,
+        question: `Dengan tingkat kepuasan ${s.president.approval}%, oposisi mulai menggalang opini bahwa kepemimpinan Anda kehilangan momentum. Apa jawaban Anda?`,
+        options: finalizeOptions(s, [
+          {
+            id: 'opp-counter',
+            label: '“Kritik oposisi sehat, tapi biarkan kerja nyata di lapangan yang menjawab!”',
+            tone: 'firm',
+            approvalDelta: 4,
+            viralDelta: 15,
+            cabinetMoraleDelta: 4,
+            politicalCapitalDelta: 4,
+            factionsDelta: { public: 4, parliament: 2 },
+            stressDelta: 3,
+            netizenReply: 'Jangan cuma ngomong, buktikan di angka inflasi dan harga pangan!',
+          },
+          {
+            id: 'opp-roast',
+            label: '“Oposisi silakan bikin acara tandingan—kami sibuk membereskan masalah warga!”',
+            tone: 'satire',
+            approvalDelta: 4,
+            viralDelta: 22,
+            cabinetMoraleDelta: 3,
+            politicalCapitalDelta: 4,
+            factionsDelta: { public: 5, parliament: -3 },
+            stressDelta: 3,
+            netizenReply: 'WKWKWK pedes banget balesannya, studio langsung riuh!',
+          },
+        ]),
+      };
+    },
+  },
 ];
 
 export function buildBroadcastQuestions(state: GameState, rng: SeededRNG): BroadcastQuestion[] {
@@ -2574,37 +3968,60 @@ export function getDailyBrief(state: GameState): DailyBriefInfo {
     ? FOCUS_TREE_NODES.find((n) => n.id === state.activeFocus?.nodeId)
     : null;
   const vacantCount = state.cabinet.filter((c) => c.minister === null).length;
+  const variant = (state.week + state.day) % 3;
 
   let dayNarrative = '';
   switch (state.day) {
     case 1:
-      dayNarrative = `Memasuki Minggu ${state.week} di iklim ${climate.label.toLowerCase()}. Prioritas Senin: tanggapi laporan strategis di Inbox sesuai arah kebijakan pajak (${state.economy.taxRate}) dan subsidi (${sLabelSubsidy(state.economy.subsidyLevel)}).`;
+      if (variant === 0) {
+        dayNarrative = `Memasuki Minggu ${state.week} di iklim ${climate.label.toLowerCase()}. Prioritas Senin: tanggapi laporan strategis di Inbox sesuai arah pajak (${state.economy.taxRate}) dan subsidi (${sLabelSubsidy(state.economy.subsidyLevel)}).`;
+      } else if (variant === 1) {
+        dayNarrative = `Pekan baru (${state.currentYear}): dinamika ${climate.label.toLowerCase()} mulai memengaruhi sentimen di ${worstProv.name} (Unrest ${worstProv.unrest}%). Tentukan sikap awalmu di Inbox.`;
+      } else {
+        dayNarrative = `Laporan meja pimpinan Senin: kas tercatat ${state.economy.treasury.toFixed(0)}M dengan inflasi ${sNum(state.economy.inflation)}%. Keputusan Inbox hari ini akan membentuk opini publik sepanjang pekan.`;
+      }
       break;
     case 2:
-      dayNarrative =
-        vacantCount > 0
-          ? `Di tengah ${climate.label.toLowerCase()}, ada ${vacantCount} kursi tim kosong yang memangkas efektivitas kerja. Segera isi atau lakukan rapat evaluasi sebelum tekanan meningkat.`
-          : `Rapat Selasa meninjau daya tahan tim menghadapi ${climate.label.toLowerCase()} (inflasi ${sNum(state.economy.inflation)}%, kas ${state.economy.treasury.toFixed(0)}M). Cek loyalitas & moral agar tidak muncul pembelotan.`;
+      if (vacantCount > 0) {
+        dayNarrative = `Di tengah ${climate.label.toLowerCase()}, ada ${vacantCount} kursi tim kosong yang memangkas efektivitas kerja. Segera isi atau evaluasi di tab Tim/Kabinet.`;
+      } else if (variant === 0) {
+        dayNarrative = `Rapat Selasa meninjau daya tahan tim menghadapi ${climate.label.toLowerCase()} (inflasi ${sNum(state.economy.inflation)}%, kas ${state.economy.treasury.toFixed(0)}M). Cek loyalitas & moral agar tidak muncul pembelotan.`;
+      } else if (variant === 1) {
+        dayNarrative = `Selasa evaluasi kinerja: tim membantu mengeksekusi kebijakan pajak ${state.economy.taxRate} & subsidi ${sLabelSubsidy(state.economy.subsidyLevel)}. Pastikan moral staf aman dari tekanan opini.`;
+      } else {
+        dayNarrative = `Agenda koordinasi internal: di situasi ${climate.label.toLowerCase()}, staf berintegritas rendah rawan terseret rumor proyek. Lakukan 1-on-1 atau scouting kandidat bila perlu.`;
+      }
       break;
     case 3:
-      dayNarrative = focusNode
-        ? `Rabu fokus mengawal "${focusNode.title}" (${state.activeFocus?.progressWeeks}/${state.activeFocus?.totalWeeks} mgg). Evaluasi apakah tarif pajak (${state.economy.taxRate}) dan subsidi (${sLabelSubsidy(state.economy.subsidyLevel)}) sudah selaras dengan iklim ${climate.label.toLowerCase()}.`
-        : `Belum ada Focus Tree berjalan! Di tengah ${climate.label.toLowerCase()}, menentukan prioritas pembangunan & penyetelan pajak/subsidi hari ini akan membentuk arah narasi minggu depan.`;
+      if (focusNode) {
+        dayNarrative =
+          variant === 0
+            ? `Rabu fokus mengawal "${focusNode.title}" (${state.activeFocus?.progressWeeks}/${state.activeFocus?.totalWeeks} mgg). Evaluasi apakah pajak (${state.economy.taxRate}) & subsidi (${sLabelSubsidy(state.economy.subsidyLevel)}) sudah selaras dengan ${climate.label.toLowerCase()}.`
+            : `Pertengahan pekan: proyek "${focusNode.title}" terus berjalan. Kamu dapat menyetel ulang pajak, subsidi, atau melakukan lobi RUU di tab Ideologi bila dukungan politik berubah.`;
+      } else {
+        dayNarrative = `Belum ada Focus Tree berjalan! Di tengah ${climate.label.toLowerCase()}, menentukan prioritas pembangunan & penyetelan kebijakan hari ini akan mengarahkan narasi minggu depan.`;
+      }
       break;
     case 4:
-      dayNarrative =
-        worstProv.unrest >= 45
-          ? `Situasi lapangan di ${worstProv.name} memanas (Unrest ${worstProv.unrest}%) dipicu isu ${climate.label.toLowerCase()}. Turun sidak langsung atau amankan dukungan lewat lobi elit hari ini.`
-          : `Agenda Kamis di ${sLabelScope(state, homeProv)}: wilayah relatif kondusif, manfaatkan stamina (${state.president.stamina}/${state.president.maxStamina}) untuk memperkuat basis dukungan atau mengebut Focus Tree.`;
+      if (worstProv.unrest >= 45) {
+        dayNarrative = `Situasi lapangan di ${worstProv.name} memanas (Unrest ${worstProv.unrest}%) dipicu isu ${climate.label.toLowerCase()}. Turun sidak langsung atau amankan dukungan lewat lobi elit hari ini.`;
+      } else if (variant === 1) {
+        dayNarrative = `Kamis turun lapangan di ${sLabelScope(state, homeProv)}: warga menanti kehadiran pemimpin melihat langsung dampak kebijakan subsidi (${sLabelSubsidy(state.economy.subsidyLevel)}).`;
+      } else {
+        dayNarrative = `Agenda Kamis di ${sLabelScope(state, homeProv)}: kondisi relatif terkendali; manfaatkan stamina (${state.president.stamina}/${state.president.maxStamina}) untuk memperkuat basis dukungan atau mengebut Focus Tree.`;
+      }
       break;
     case 5:
-      dayNarrative = `Jumat menjelang Live Broadcast! Publik dan pengamat sedang menyoroti ${climate.label.toLowerCase()} serta kebijakan ${state.economy.censorshipActive ? 'sensor media aktif' : `pajak ${state.economy.taxRate} & subsidi ${sLabelSubsidy(state.economy.subsidyLevel)}`}. Siapkan gaya komunikasi terbaik untuk wawancara besok.`;
+      dayNarrative =
+        variant === 0
+          ? `Jumat menjelang Live Broadcast! Pengamat menyoroti ${climate.label.toLowerCase()} dan kebijakan ${state.economy.censorshipActive ? 'sensor media aktif' : `pajak ${state.economy.taxRate} & subsidi ${sLabelSubsidy(state.economy.subsidyLevel)}`}. Siapkan gaya pidato besok.`
+          : `Redaksi media sudah menyusun daftar pertanyaan tajam soal inflasi ${sNum(state.economy.inflation)}% dan situasi ${worstProv.name}. Selaraskan gaya komunikasimu hari ini untuk bonus Approval besok.`;
       break;
     case 6:
-      dayNarrative = `Kamera studio menyala! Pertanyaan jurnalis hari ini menyoroti langsung iklim ekonomi (${climate.label}) dan kebijakan yang sedang kamu jalankan.`;
+      dayNarrative = `Kamera studio menyala! Jurnalis menguji sikapmu soal iklim ekonomi (${climate.label}) dan dampak nyata kebijakan yang sedang kamu jalankan.`;
       break;
     case 7:
-      dayNarrative = `Minggu penutup sebelum rekap APBN & putaran minggu berikutnya. Dengan stres ${state.president.stress}% dan kesehatan ${state.president.health}%, pulihkan kondisi agar siap menghadapi dinamika minggu ${state.week + 1}.`;
+      dayNarrative = `Minggu penutup sebelum rekap anggaran minggu ${state.week}. Dengan stres ${state.president.stress}% dan kesehatan ${state.president.health}%, pulihkan kondisi agar siap menghadapi dinamika baru pekan depan.`;
       break;
   }
 
@@ -2634,13 +4051,32 @@ export function generateDailyPulse(
   const { worstProv } = getTargetProvinces(state);
 
   if (state.day === 2) {
-    const text =
-      climate.id === 'high_inflation' || climate.id === 'stagflation'
-        ? `Laporan Selasa: Harga pangan di ${worstProv.name} masih bergejolak (inflasi ${state.economy.inflation.toFixed(1)}%). Tim evaluasi opsi stabilisasi.`
-        : climate.id === 'boom' || climate.id === 'surplus'
-        ? `Laporan Selasa: Sentimen pasar positif terhadap pertumbuhan ${state.economy.gdpGrowth.toFixed(1)}% dan kas ${state.economy.treasury.toFixed(0)}M.`
-        : `Laporan Selasa: Koordinasi internal berjalan di tengah ${climate.label.toLowerCase()} (pajak ${state.economy.taxRate}, subsidi ${sLabelSubsidy(state.economy.subsidyLevel)}).`;
-    return { log: { text, type: climate.id === 'stagflation' ? 'warning' : 'info' } };
+    const logPool: Array<{ text: string; type: WeeklyLogEntry['type'] }> = [];
+    if (climate.id === 'high_inflation' || climate.id === 'stagflation') {
+      logPool.push({
+        text: `Laporan Selasa: Harga pangan di ${worstProv.name} masih bergejolak (inflasi ${state.economy.inflation.toFixed(1)}%). Tim evaluasi opsi stabilisasi.`,
+        type: 'warning',
+      });
+      logPool.push({
+        text: `Pantauan Pasar Selasa: Pedagang di ${worstProv.name} mengeluhkan ongkos distribusi naik seiring inflasi ${state.economy.inflation.toFixed(1)}%.`,
+        type: 'warning',
+      });
+    } else if (climate.id === 'boom' || climate.id === 'surplus') {
+      logPool.push({
+        text: `Laporan Selasa: Sentimen pasar positif terhadap pertumbuhan ${state.economy.gdpGrowth.toFixed(1)}% dan kas ${state.economy.treasury.toFixed(0)}M.`,
+        type: 'success',
+      });
+      logPool.push({
+        text: `Briefing Ekonomi: Ekspansi usaha di ${worstProv.name} menyerap tenaga kerja baru minggu ini.`,
+        type: 'info',
+      });
+    } else {
+      logPool.push({
+        text: `Laporan Selasa: Koordinasi internal berjalan di tengah ${climate.label.toLowerCase()} (pajak ${state.economy.taxRate}, subsidi ${sLabelSubsidy(state.economy.subsidyLevel)}).`,
+        type: 'info',
+      });
+    }
+    return { log: rng.pick(logPool) };
   }
 
   if (state.day === 3) {
@@ -2666,44 +4102,79 @@ export function generateDailyPulse(
         sentiment: 'satire',
         likes: 510 + state.week * 15,
       });
-    } else if (state.economy.subsidyLevel === 'minimal') {
+    }
+    if (state.economy.subsidyLevel === 'minimal') {
       candidates.push({
         handle: '@warga_hemat',
         text: `Subsidi dipangkas tipis banget, ongkos & belanja mingguan makin kerasa naik di ${worstProv.name}!`,
         sentiment: 'negative',
         likes: 730 + state.week * 20,
       });
-    } else if (climate.id === 'boom' || climate.id === 'surplus') {
+    }
+    if (state.economy.subsidyLevel === 'generous') {
+      candidates.push({
+        handle: '@ibu_warung',
+        text: `Program subsidi besar lumayan ngebantu belanja dapur minggu ini, asal jangan sampai salah sasaran ya!`,
+        sentiment: 'positive',
+        likes: 540 + state.week * 14,
+      });
+    }
+    if (climate.id === 'boom' || climate.id === 'surplus') {
       candidates.push({
         handle: '@ekonomi_lokal',
         text: `Data ekonomi ${state.economy.gdpGrowth.toFixed(1)}% lumayan bikin pelaku UMKM di ${worstProv.name} optimistis minggu ini.`,
         sentiment: 'positive',
         likes: 590 + state.week * 15,
       });
-    } else {
-      candidates.push({
-        handle: '@pantau_kebijakan',
-        text: `Rabu evaluasi arah kebijakan: dengan inflasi ${state.economy.inflation.toFixed(1)}% & kas ${state.economy.treasury.toFixed(0)}M, langkah apa yang bakal diambil?`,
-        sentiment: 'satire',
-        likes: 420 + state.week * 12,
-      });
     }
+    candidates.push({
+      handle: '@pantau_kebijakan',
+      text: `Rabu evaluasi arah kebijakan: inflasi ${state.economy.inflation.toFixed(1)}%, kas ${state.economy.treasury.toFixed(0)}M, dan publik terus memantau gerak ${state.president.name}.`,
+      sentiment: 'satire',
+      likes: 420 + state.week * 12,
+    });
 
     return { post: rng.pick(candidates) };
   }
 
-  if (state.day === 5) {
-    const teaser =
+  if (state.day === 4) {
+    const text =
       worstProv.unrest >= 50
-        ? `Menjelang wawancara besok, jurnalis menyiapkan pertanyaan tajam soal keresahan ${worstProv.name} (${worstProv.unrest}%)!`
-        : state.economy.inflation >= 6.0
-        ? `Redaksi media besok bakal menguliti soal inflasi ${state.economy.inflation.toFixed(1)}% dan kebijakan subsidi ${sLabelSubsidy(state.economy.subsidyLevel)}!`
-        : `Netizen menanti siaran Sabtu besok untuk mendengar sikap ${state.president.name} soal ${climate.label.toLowerCase()}.`;
+        ? `Info Lapangan Kamis: Aksi warga di ${worstProv.name} (Unrest ${worstProv.unrest}%) menuntut perhatian langsung pemerintah.`
+        : `Agenda Lapangan Kamis: Aktivitas warga di ${worstProv.name} dipantau tim untuk mengukur efektivitas kebijakan pekan ini.`;
+    return { log: { text, type: worstProv.unrest >= 50 ? 'warning' : 'info' } };
+  }
+
+  if (state.day === 5) {
+    const teasers: Array<{ text: string; sentiment: NetizenPost['sentiment'] }> = [];
+    if (worstProv.unrest >= 50) {
+      teasers.push({
+        text: `Menjelang wawancara besok, jurnalis menyiapkan pertanyaan tajam soal keresahan ${worstProv.name} (${worstProv.unrest}%)!`,
+        sentiment: 'negative',
+      });
+    }
+    if (state.economy.inflation >= 6.0) {
+      teasers.push({
+        text: `Redaksi media besok bakal menguliti soal inflasi ${state.economy.inflation.toFixed(1)}% dan kebijakan subsidi ${sLabelSubsidy(state.economy.subsidyLevel)}!`,
+        sentiment: 'negative',
+      });
+    }
+    if (state.economy.debt >= state.careerTier * 35) {
+      teasers.push({
+        text: `Panelis ekonomi besok kabarnya bakal mencecar isu utang ${state.economy.debt}M saat siaran langsung!`,
+        sentiment: 'satire',
+      });
+    }
+    teasers.push({
+      text: `Netizen menanti siaran Sabtu besok untuk mendengar sikap ${state.president.name} soal ${climate.label.toLowerCase()}.`,
+      sentiment: 'satire',
+    });
+    const chosen = rng.pick(teasers);
     return {
       post: {
         handle: '@redaksi_malam',
-        text: teaser,
-        sentiment: worstProv.unrest >= 50 || state.economy.inflation >= 6.0 ? 'negative' : 'satire',
+        text: chosen.text,
+        sentiment: chosen.sentiment,
         likes: 680 + state.week * 22,
       },
     };

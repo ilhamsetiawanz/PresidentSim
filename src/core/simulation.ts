@@ -2003,7 +2003,7 @@ export function advanceDay(state: GameState): GameState {
       const addedBroadcastIds = questions
         .map((q) => q.templateId)
         .filter((id): id is string => Boolean(id));
-      next.recentBroadcastIds = [...(state.recentBroadcastIds ?? []), ...addedBroadcastIds].slice(-12);
+      next.recentBroadcastIds = [...(state.recentBroadcastIds ?? []), ...addedBroadcastIds].slice(-18);
       next.broadcast = {
         questions,
         currentIndex: 0,
@@ -2327,7 +2327,7 @@ function processWeeklyRollover(state: GameState): GameState {
   const inboxTemplateIds = nextState.inbox
     .map((m) => m.templateId)
     .filter((id): id is string => Boolean(id));
-  nextState.recentStoryIds = [...(state.recentStoryIds ?? []), ...inboxTemplateIds].slice(-10);
+  nextState.recentStoryIds = [...(state.recentStoryIds ?? []), ...inboxTemplateIds].slice(-16);
 
   // Regular election every 52 weeks in Democracy (if tenure >= 10 years -> Term Limit forced move or authoritarian shift)
   if (
