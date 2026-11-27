@@ -297,6 +297,7 @@ export interface InboxChoice {
 
 export interface InboxMessage {
   id: string;
+  templateId?: string;
   sender: string;
   category: 'crisis' | 'cabinet' | 'parliament' | 'intel';
   title: string;
@@ -322,10 +323,23 @@ export interface BroadcastOption {
 
 export interface BroadcastQuestion {
   id: string;
+  templateId?: string;
+  topicTag?: string;
+  contextNote?: string;
   outlet: string;
   reporter: string;
   question: string;
   options: BroadcastOption[];
+}
+
+export interface BroadcastFeedback {
+  reporter: string;
+  outlet: string;
+  optionLabel: string;
+  netizenReply: string;
+  approvalDelta: number;
+  viralDelta: number;
+  isBlunder?: boolean;
 }
 
 export interface BroadcastSession {
@@ -334,6 +348,7 @@ export interface BroadcastSession {
   completed: boolean;
   totalApprovalGain: number;
   totalViralGain: number;
+  lastFeedback?: BroadcastFeedback | null;
 }
 
 export interface NetizenPost {
@@ -453,4 +468,6 @@ export interface GameState {
   highStressWeeks: number;
   totalViralScore: number;
   lastWeeklySummary: string | null;
+  recentStoryIds?: string[];
+  recentBroadcastIds?: string[];
 }

@@ -1,5 +1,6 @@
 import React from 'react';
-import { Radio, X } from 'lucide-react';
+import { MessageSquareQuote, Radio, X } from 'lucide-react';
+import { getEconomicClimate } from '../core/narrative';
 import type { GameState } from '../core/types';
 import { AvatarPreview } from './AvatarPreview';
 
@@ -18,18 +19,22 @@ export const BroadcastModal: React.FC<BroadcastModalProps> = ({
   if (!session) return null;
 
   const q = session.questions[session.currentIndex];
+  const climate = getEconomicClimate(state);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-3 backdrop-blur-sm">
       <div className="w-full max-w-2xl overflow-hidden rounded-2xl border border-rose-500/50 bg-slate-900 shadow-2xl">
         {/* Live Studio Banner */}
         <div className="flex items-center justify-between border-b border-slate-800 bg-rose-950/40 px-4 py-3">
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded bg-rose-600 px-2 py-0.5 text-[11px] font-bold text-white animate-pulse">
               <Radio className="h-3 w-3" /> ON AIR
             </span>
             <span className="text-sm font-bold text-slate-100">
-              Konferensi Pers & Live Stream Sabtu — Minggu {state.week}
+              Wawancara & Siaran Langsung — Minggu {state.week}
+            </span>
+            <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${climate.badgeClass}`}>
+              {climate.label}
             </span>
           </div>
           {session.completed && (
@@ -51,10 +56,31 @@ export const BroadcastModal: React.FC<BroadcastModalProps> = ({
               <div>
                 <div className="text-xs font-bold text-amber-300">{state.president.name}</div>
                 <div className="text-[11px] text-slate-400">
-                  Strategi disiapkan: <span className="uppercase text-slate-200">{state.mediaStance}</span> · Stres {state.president.stress}%
+                  Strategi: <span className="uppercase text-slate-200">{state.mediaStance}</span> · Stres {state.president.stress}% · Pajak {state.economy.taxRate} · Subsidi {state.economy.subsidyLevel}
                 </div>
               </div>
             </div>
+
+            {session.lastFeedback && (
+              <div
+                className={`rounded-xl border p-3 text-xs space-y-1 ${
+                  session.lastFeedback.isBlunder
+                    ? 'border-rose-500/50 bg-rose-950/30 text-rose-200'
+                    : 'border-sky-500/30 bg-sky-950/25 text-sky-100'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                  <span className="inline-flex items-center gap-1">
+                    <MessageSquareQuote className="h-3.5 w-3.5" /> Reaksi Studio ({session.lastFeedback.outlet})
+                  </span>
+                  <span className="font-mono">
+                    Approval {session.lastFeedback.approvalDelta >= 0 ? '+' : ''}
+                    {session.lastFeedback.approvalDelta}% · Viral +{session.lastFeedback.viralDelta}
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-200 italic">&ldquo;{session.lastFeedback.netizenReply}&rdquo;</p>
+              </div>
+            )}
 
             {session.completed || !q ? (
               <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/20 p-4 text-center space-y-2">
@@ -73,11 +99,21 @@ export const BroadcastModal: React.FC<BroadcastModalProps> = ({
               </div>
             ) : (
               <div className="space-y-3">
-                <div className="rounded-xl border border-slate-700 bg-slate-950/80 p-3.5">
-                  <div className="text-[11px] font-semibold text-sky-400">
-                    Pertanyaan {session.currentIndex + 1}/{session.questions.length} · {q.reporter} ({q.outlet})
+                <div className="rounded-xl border border-slate-700 bg-slate-950/80 p-3.5 space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <div className="text-[11px] font-semibold text-sky-400">
+                      Pertanyaan {session.currentIndex + 1}/{session.questions.length} · {q.reporter} ({q.outlet})
+                    </div>
+                    {q.topicTag && (
+                      <span className="rounded bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
+                        {q.topicTag}
+                      </span>
+                    )}
                   </div>
-                  <p className="mt-1.5 text-sm font-medium text-slate-100 leading-relaxed">
+                  {q.contextNote && (
+                    <div className="text-[10px] font-mono text-slate-400">Sorotan: {q.contextNote}</div>
+                  )}
+                  <p className="text-sm font-medium text-slate-100 leading-relaxed">
                     &ldquo;{q.question}&rdquo;
                   </p>
                 </div>

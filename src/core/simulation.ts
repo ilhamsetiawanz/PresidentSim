@@ -1,7 +1,5 @@
 import {
   BACKGROUND_META,
-  buildBroadcastQuestions,
-  buildWeeklyInbox,
   CABINET_PORTFOLIOS,
   CAREER_TIER_META,
   computeLegacyEpithet,
@@ -16,6 +14,11 @@ import {
   PROVINCE_PROJECTS,
   STRATEGIC_BILLS,
 } from './data';
+import {
+  buildBroadcastQuestions,
+  buildWeeklyInbox,
+  generateDailyPulse,
+} from './narrative';
 import { generateProceduralMap } from './mapGen';
 import { SeededRNG } from './rng';
 import { SAVE_VERSION } from './save';
@@ -506,9 +509,14 @@ export function createNewGame(input: CountrySetupInput): GameState {
     highStressWeeks: 0,
     totalViralScore: 0,
     lastWeeklySummary: null,
+    recentStoryIds: [],
+    recentBroadcastIds: [],
   };
 
   baseState.inbox = buildWeeklyInbox(baseState, rng.fork('week-1-inbox'));
+  baseState.recentStoryIds = baseState.inbox
+    .map((m) => m.templateId)
+    .filter((id): id is string => Boolean(id));
   return baseState;
 }
 
@@ -1083,6 +1091,15 @@ export function answerBroadcastOption(state: GameState, optionId: string): GameS
       completed,
       totalApprovalGain: state.broadcast.totalApprovalGain + opt.approvalDelta,
       totalViralGain: state.broadcast.totalViralGain + viralGain,
+      lastFeedback: {
+        reporter: q.reporter,
+        outlet: q.outlet,
+        optionLabel: opt.label,
+        netizenReply: opt.netizenReply,
+        approvalDelta: opt.approvalDelta,
+        viralDelta: viralGain,
+        isBlunder: opt.isBlunder,
+      },
     },
     netizenFeed: appendPost(
       state.netizenFeed,
@@ -1982,13 +1999,36 @@ export function advanceDay(state: GameState): GameState {
 
     if (nextDay === 6) {
       const rng = new SeededRNG(state.seed + state.week * 47 + 6);
+      const questions = buildBroadcastQuestions(next, rng);
+      const addedBroadcastIds = questions
+        .map((q) => q.templateId)
+        .filter((id): id is string => Boolean(id));
+      next.recentBroadcastIds = [...(state.recentBroadcastIds ?? []), ...addedBroadcastIds].slice(-12);
       next.broadcast = {
-        questions: buildBroadcastQuestions(next, rng),
+        questions,
         currentIndex: 0,
         completed: false,
         totalApprovalGain: 0,
         totalViralGain: 0,
+        lastFeedback: null,
       };
+    } else {
+      const pulseRng = new SeededRNG(state.seed + state.week * 59 + nextDay * 17);
+      const pulse = generateDailyPulse(next, pulseRng);
+      if (pulse.log) {
+        next.logs = appendLog(next.logs, next.week, nextDay, pulse.log.text, pulse.log.type);
+      }
+      if (pulse.post) {
+        next.netizenFeed = appendPost(
+          next.netizenFeed,
+          next.week,
+          nextDay,
+          pulse.post.handle,
+          pulse.post.text,
+          pulse.post.sentiment,
+          pulse.post.likes
+        );
+      }
     }
     return evaluateTriggers(next);
   }
@@ -2284,6 +2324,10 @@ function processWeeklyRollover(state: GameState): GameState {
   };
 
   nextState.inbox = buildWeeklyInbox(nextState, rng.fork('inbox'));
+  const inboxTemplateIds = nextState.inbox
+    .map((m) => m.templateId)
+    .filter((id): id is string => Boolean(id));
+  nextState.recentStoryIds = [...(state.recentStoryIds ?? []), ...inboxTemplateIds].slice(-10);
 
   // Regular election every 52 weeks in Democracy (if tenure >= 10 years -> Term Limit forced move or authoritarian shift)
   if (

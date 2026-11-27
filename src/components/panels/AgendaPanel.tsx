@@ -11,6 +11,7 @@ import {
   Tv,
   Users,
 } from 'lucide-react';
+import { getDailyBrief } from '../../core/narrative';
 import { DAY_NAMES, canAdvanceDay, getStaffBriefing } from '../../core/simulation';
 import type { GameState, MediaStance } from '../../core/types';
 
@@ -41,10 +42,34 @@ export const AgendaPanel: React.FC<AgendaPanelProps> = ({
   const [showBriefing, setShowBriefing] = useState<boolean>(false);
   const advanceCheck = canAdvanceDay(state);
   const briefing = getStaffBriefing(state);
+  const dailyBrief = getDailyBrief(state);
   const isMonthlyBriefingWeek = state.week % 4 === 0 && state.day === 1;
 
   return (
     <div className="space-y-4">
+      {/* Dynamic Economic Climate & Policy Context Banner */}
+      <div className="rounded-xl border border-slate-800 bg-slate-900/95 p-3 space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${dailyBrief.climate.badgeClass}`}>
+            Iklim Ekonomi: {dailyBrief.climate.label}
+          </span>
+          <span className="font-mono text-[11px] text-slate-400">
+            Inflasi {state.economy.inflation.toFixed(1)}% · GDP {state.economy.gdpGrowth.toFixed(1)}% · Kas {state.economy.treasury.toFixed(0)}M
+          </span>
+        </div>
+        <p className="text-xs leading-relaxed text-slate-300">{dailyBrief.dayNarrative}</p>
+        <div className="flex flex-wrap gap-1.5">
+          {dailyBrief.policyTags.map((tag) => (
+            <span
+              key={tag}
+              className="rounded border border-slate-700 bg-slate-950/80 px-2 py-0.5 text-[10px] text-slate-300"
+            >
+              {tag}
+            </span>
+          ))}
+        </div>
+      </div>
+
       {/* Staff Assistant Monthly Briefing */}
       <div className="rounded-xl border border-sky-500/30 bg-sky-950/15 p-3">
         <div className="flex items-center justify-between gap-2">
