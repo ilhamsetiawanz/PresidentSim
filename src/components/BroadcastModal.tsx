@@ -78,7 +78,12 @@ export const BroadcastModal: React.FC<BroadcastModalProps> = ({
                     {session.lastFeedback.approvalDelta}% · Viral +{session.lastFeedback.viralDelta}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-200 italic">&ldquo;{session.lastFeedback.netizenReply}&rdquo;</p>
+                {session.lastFeedback.hostReaction && (
+                  <p className="text-[11px] text-amber-100/95">{session.lastFeedback.hostReaction}</p>
+                )}
+                <p className="text-[11px] text-slate-300 italic">
+                  Live Chat: &ldquo;{session.lastFeedback.netizenReply}&rdquo;
+                </p>
               </div>
             )}
 

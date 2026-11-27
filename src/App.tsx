@@ -25,6 +25,7 @@ import { IdeologyPanel } from './components/panels/IdeologyPanel';
 import { SocialPanel } from './components/panels/SocialPanel';
 import { isAudioMuted, playSfx, setAudioMuted } from './core/audio';
 import { CAREER_TIER_META, IDEOLOGY_META } from './core/data';
+import { getBreakingNewsTicker } from './core/narrative';
 import { recordHallOfFameEntry } from './core/hallOfFame';
 import { clearSavedGame, loadGameFromStorage, saveGameToStorage } from './core/save';
 import {
@@ -53,6 +54,7 @@ import {
   reshuffleMinister,
   resolveElectionChoice,
   resolveInboxChoice,
+  resolveMidweekChoice,
   scoutNewCandidates,
   setMediaStance,
   startFocusNode,
@@ -74,6 +76,14 @@ export function App() {
   const [selectedProvId, setSelectedProvId] = useState<string | null>(null);
   const [broadcastOpen, setBroadcastOpen] = useState(false);
   const [muted, setMuted] = useState<boolean>(() => isAudioMuted());
+  const [tickerIdx, setTickerIdx] = useState(0);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setTickerIdx((v) => v + 1);
+    }, 6000);
+    return () => window.clearInterval(id);
+  }, []);
 
   useEffect(() => {
     if (game) {
@@ -220,6 +230,27 @@ export function App() {
         </div>
       </header>
 
+      {/* Live Breaking News Ticker */}
+      {(() => {
+        const tickerItems = getBreakingNewsTicker(game);
+        const currentHeadline = tickerItems[tickerIdx % tickerItems.length];
+        return (
+          <button
+            type="button"
+            onClick={() => setTickerIdx((v) => v + 1)}
+            title="Klik untuk berita berikutnya"
+            className="shrink-0 border-b border-slate-800/80 bg-slate-950 px-3 py-1 text-left transition hover:bg-slate-900/90"
+          >
+            <div className="mx-auto flex max-w-7xl items-center gap-2 text-[11px]">
+              <span className="shrink-0 rounded bg-rose-600/90 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
+                LIVE NEWS
+              </span>
+              <span className="truncate text-slate-300">{currentHeadline}</span>
+            </div>
+          </button>
+        );
+      })()}
+
       {/* Main Split Workspace */}
       <main className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col gap-3 p-2.5 lg:grid lg:grid-cols-12 lg:p-4">
         <section className="flex shrink-0 flex-col gap-2.5 lg:col-span-5 lg:h-full">
@@ -353,6 +384,10 @@ export function App() {
                 onResolveInbox={(msgId, chId) => {
                   playSfx('inbox');
                   setGame((g) => (g ? resolveInboxChoice(g, msgId, chId) : g));
+                }}
+                onResolveMidweek={(chId) => {
+                  playSfx('inbox');
+                  setGame((g) => (g ? resolveMidweekChoice(g, chId) : g));
                 }}
                 onFieldAction={(act, provId) => {
                   playSfx('success');

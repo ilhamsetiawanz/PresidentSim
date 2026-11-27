@@ -18,6 +18,7 @@ import type { GameState, MediaStance } from '../../core/types';
 interface AgendaPanelProps {
   state: GameState;
   onResolveInbox: (messageId: string, choiceId: string) => void;
+  onResolveMidweek: (choiceId: string) => void;
   onFieldAction: (action: 'sidak' | 'lobby' | 'overtime', provinceId?: string) => void;
   onSetMediaStance: (stance: MediaStance) => void;
   onOpenBroadcast: () => void;
@@ -30,6 +31,7 @@ interface AgendaPanelProps {
 export const AgendaPanel: React.FC<AgendaPanelProps> = ({
   state,
   onResolveInbox,
+  onResolveMidweek,
   onFieldAction,
   onSetMediaStance,
   onOpenBroadcast,
@@ -156,6 +158,62 @@ export const AgendaPanel: React.FC<AgendaPanelProps> = ({
       {state.lastWeeklySummary && state.day === 1 && (
         <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
           {state.lastWeeklySummary}
+        </div>
+      )}
+
+      {/* Live Action Reaction Banner ("Denyut Istana") */}
+      {state.lastActionReaction && (
+        <div
+          className={`rounded-xl border px-3 py-2.5 text-xs ${
+            state.lastActionReaction.tone === 'positive'
+              ? 'border-emerald-500/40 bg-emerald-950/20 text-emerald-100'
+              : state.lastActionReaction.tone === 'warning'
+              ? 'border-amber-500/40 bg-amber-950/20 text-amber-100'
+              : state.lastActionReaction.tone === 'crisis'
+              ? 'border-rose-500/40 bg-rose-950/25 text-rose-100'
+              : 'border-sky-500/35 bg-sky-950/20 text-sky-100'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider opacity-85">
+            <span>{state.lastActionReaction.title}</span>
+            <span>{state.lastActionReaction.speaker}</span>
+          </div>
+          <p className="mt-1 leading-relaxed">{state.lastActionReaction.text}</p>
+        </div>
+      )}
+
+      {/* Optional Interactive Mid-Week Leadership Encounter (Tue/Wed/Fri) */}
+      {state.midweekEvent && (state.day === 2 || state.day === 3 || state.day === 5) && (
+        <div
+          className={`rounded-xl border p-4 ${
+            state.midweekEvent.resolved
+              ? 'border-slate-800 bg-slate-900/40 opacity-70'
+              : 'border-sky-500/40 bg-slate-900/95'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="font-semibold text-sky-300">{state.midweekEvent.sender}</span>
+            <span className="rounded bg-slate-800 px-2 py-0.5 text-[10px] uppercase text-slate-300">
+              {state.midweekEvent.resolved ? 'Ditanggapi' : 'Dialog Pimpinan (Opsional)'}
+            </span>
+          </div>
+          <h5 className="mt-1 font-bold text-slate-100">{state.midweekEvent.title}</h5>
+          <p className="mt-1 text-xs leading-relaxed text-slate-300">{state.midweekEvent.body}</p>
+          {!state.midweekEvent.resolved && (
+            <div className="mt-3 space-y-2">
+              {state.midweekEvent.choices.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => onResolveMidweek(c.id)}
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950/80 p-2.5 text-left transition hover:border-sky-400 hover:bg-slate-800"
+                >
+                  <div className="text-xs font-semibold text-slate-100">{c.label}</div>
+                  <div className="mt-0.5 text-[11px] text-slate-400">{c.hint}</div>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

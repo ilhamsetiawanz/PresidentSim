@@ -319,6 +319,7 @@ export interface BroadcastOption {
   factionsDelta: Partial<Factions>;
   stressDelta: number;
   netizenReply: string;
+  hostReaction?: string;
 }
 
 export interface BroadcastQuestion {
@@ -337,6 +338,7 @@ export interface BroadcastFeedback {
   outlet: string;
   optionLabel: string;
   netizenReply: string;
+  hostReaction?: string;
   approvalDelta: number;
   viralDelta: number;
   isBlunder?: boolean;
@@ -470,4 +472,12 @@ export interface GameState {
   lastWeeklySummary: string | null;
   recentStoryIds?: string[];
   recentBroadcastIds?: string[];
+  storyFlags?: string[];
+  midweekEvent?: InboxMessage | null;
+  lastActionReaction?: {
+    title: string;
+    speaker: string;
+    text: string;
+    tone: 'positive' | 'warning' | 'crisis' | 'info';
+  } | null;
 }

@@ -16,7 +16,9 @@ import {
 } from './data';
 import {
   buildBroadcastQuestions,
+  buildMidweekEvent,
   buildWeeklyInbox,
+  deriveHostReaction,
   generateDailyPulse,
 } from './narrative';
 import { generateProceduralMap } from './mapGen';
@@ -38,6 +40,8 @@ import type {
   Geopolitics,
   IdeologyAxis,
   IdeologyId,
+  InboxChoice,
+  InboxMessage,
   LifestyleLevel,
   MediaStance,
   Minister,
@@ -511,6 +515,14 @@ export function createNewGame(input: CountrySetupInput): GameState {
     lastWeeklySummary: null,
     recentStoryIds: [],
     recentBroadcastIds: [],
+    storyFlags: [],
+    midweekEvent: null,
+    lastActionReaction: {
+      title: 'Hari Pertama Menjabat',
+      speaker: `Sekretariat ${tierMeta.title}`,
+      text: `Selamat datang, ${input.presidentName || 'Arya'}. Berkas perdana sudah menanti di meja Inbox Senin.`,
+      tone: 'info',
+    },
   };
 
   baseState.inbox = buildWeeklyInbox(baseState, rng.fork('week-1-inbox'));
@@ -534,12 +546,16 @@ export function canAdvanceDay(state: GameState): { ok: boolean; reason?: string 
   return { ok: true };
 }
 
-export function resolveInboxChoice(state: GameState, messageId: string, choiceId: string): GameState {
-  const msg = state.inbox.find((m) => m.id === messageId);
-  if (!msg || msg.resolved) return state;
-  const choice = msg.choices.find((c) => c.id === choiceId);
-  if (!choice) return state;
+function pushStoryFlag(flags: string[] | undefined, flag: string): string[] {
+  const existing = flags ?? [];
+  return [...existing.filter((f) => f !== flag), flag].slice(-8);
+}
 
+function applyMessageChoice(
+  state: GameState,
+  msg: InboxMessage,
+  choice: InboxChoice
+): GameState {
   const ef = choice.effects;
   const ageMods = getAgeModifiers(state.president.age);
   const newAxis: IdeologyAxis = {
@@ -573,11 +589,20 @@ export function resolveInboxChoice(state: GameState, messageId: string, choiceId
     : state.cabinet;
 
   const stressGain = ef.stress ? Math.round(ef.stress * ageMods.stressMultiplier) : 0;
-  const heatDelta =
-    choiceId === 'cover-up' ? 18 : choiceId === 'audit-open' ? -14 : 0;
+  const isCoverUp = choice.id === 'cover-up' || choice.id === 'wink-deal';
+  const isAudit = choice.id === 'audit-open';
+  const heatDelta = isCoverUp ? 18 : isAudit ? -14 : 0;
 
-  return evaluateTriggers({
+  let nextFlags = state.storyFlags ?? [];
+  if (isCoverUp) nextFlags = pushStoryFlag(nextFlags, 'coverup_done');
+  if (isAudit) nextFlags = pushStoryFlag(nextFlags, 'audit_done');
+  if (choice.id === 'sincere-apology') {
+    nextFlags = nextFlags.filter((f) => f !== 'blunder_done');
+  }
+
+  return {
     ...state,
+    storyFlags: nextFlags,
     investigationHeat: clamp(state.investigationHeat + heatDelta, 0, 100),
     axis: newAxis,
     ideology: deriveIdeologyFromAxis(newAxis),
@@ -597,7 +622,6 @@ export function resolveInboxChoice(state: GameState, messageId: string, choiceId
     factions: applyFactions(state.factions, ef.factions),
     cabinet,
     map: { ...state.map, provinces },
-    inbox: state.inbox.map((m) => (m.id === messageId ? { ...m, resolved: true } : m)),
     logs: appendLog(state.logs, state.week, state.day, ef.logText, 'info'),
     netizenFeed: appendPost(
       state.netizenFeed,
@@ -608,6 +632,38 @@ export function resolveInboxChoice(state: GameState, messageId: string, choiceId
       (ef.approval ?? 0) >= 0 ? 'positive' : 'satire',
       380 + state.week * 25
     ),
+    lastActionReaction: {
+      title: msg.title,
+      speaker: msg.sender,
+      text: `${ef.logText} · Warganet: "${ef.netizenReaction}"`,
+      tone: (ef.approval ?? 0) >= 0 ? 'positive' : 'warning',
+    },
+  };
+}
+
+export function resolveInboxChoice(state: GameState, messageId: string, choiceId: string): GameState {
+  const msg = state.inbox.find((m) => m.id === messageId);
+  if (!msg || msg.resolved) return state;
+  const choice = msg.choices.find((c) => c.id === choiceId);
+  if (!choice) return state;
+
+  const updated = applyMessageChoice(state, msg, choice);
+  return evaluateTriggers({
+    ...updated,
+    inbox: updated.inbox.map((m) => (m.id === messageId ? { ...m, resolved: true } : m)),
+  });
+}
+
+export function resolveMidweekChoice(state: GameState, choiceId: string): GameState {
+  const msg = state.midweekEvent;
+  if (!msg || msg.resolved) return state;
+  const choice = msg.choices.find((c) => c.id === choiceId);
+  if (!choice) return state;
+
+  const updated = applyMessageChoice(state, msg, choice);
+  return evaluateTriggers({
+    ...updated,
+    midweekEvent: { ...msg, resolved: true },
   });
 }
 
@@ -677,6 +733,7 @@ export function reshuffleMinister(state: GameState, slotId: string): GameState {
 
   return evaluateTriggers({
     ...state,
+    storyFlags: pushStoryFlag(state.storyFlags, 'reshuffle_done'),
     cabinet: state.cabinet.map((s) => (s.id === slotId ? { ...s, minister: null } : s)),
     factions: applyFactions(state.factions, { parliament: parlPenalty, public: 3 }),
     logs: appendLog(
@@ -695,6 +752,12 @@ export function reshuffleMinister(state: GameState, slotId: string): GameState {
       'satire',
       910
     ),
+    lastActionReaction: {
+      title: `Reshuffle ${slot.title}`,
+      speaker: 'Ruang Rapat Istana',
+      text: `${fired.name} resmi diberhentikan. Publik menanti pengganti yang lebih bertenaga sementara koalisi berhitung ulang.`,
+      tone: 'warning',
+    },
   });
 }
 
@@ -796,6 +859,7 @@ export function enactPolicyChange(
     return {
       state: {
         ...state,
+        storyFlags: pushStoryFlag(state.storyFlags, 'censor_toggled'),
         economy: { ...state.economy, censorshipActive: active },
         factions: applyFactions(state.factions, {
           public: active ? -8 : 6,
@@ -808,6 +872,14 @@ export function enactPolicyChange(
           active ? 'Sensor media sosial diaktifkan.' : 'Sensor media sosial dicabut.',
           active ? 'warning' : 'success'
         ),
+        lastActionReaction: {
+          title: active ? 'Sensor Media Diaktifkan' : 'Sensor Media Dicabut',
+          speaker: 'Komunikasi & Siber',
+          text: active
+            ? 'Algoritma platform dibatasi. Aktivis mulai beralih ke kanal terenkripsi.'
+            : 'Ruang komentar publik kembali terbuka bebas; redaksi pers menyambut positif.',
+          tone: active ? 'warning' : 'positive',
+        },
       },
     };
   }
@@ -819,9 +891,21 @@ export function enactPolicyChange(
     return {
       state: {
         ...state,
+        storyFlags: pushStoryFlag(state.storyFlags, 'tax_changed'),
         economy: { ...state.economy, taxRate },
         factions: applyFactions(state.factions, { oligarch: oligDelta, public: pubDelta }),
         logs: appendLog(state.logs, state.week, state.day, `Tarif pajak diubah ke level: ${taxRate}.`),
+        lastActionReaction: {
+          title: `Tarif Pajak -> ${taxRate.toUpperCase()}`,
+          speaker: 'Pasar & Wajib Pajak',
+          text:
+            taxRate === 'high'
+              ? 'Pelaku usaha besar memprotes kenaikan pajak, sementara serikat buruh mendukung keadilan fiskal.'
+              : taxRate === 'low'
+              ? 'Sentimen bisnis menguat dengan pajak ringan, namun pengamat menyoroti ruang kas.'
+              : 'Tarif pajak dikembalikan ke posisi berimbang.',
+          tone: 'info',
+        },
       },
     };
   }
@@ -831,9 +915,24 @@ export function enactPolicyChange(
   return {
     state: {
       ...state,
+      storyFlags:
+        subsidyLevel === 'minimal'
+          ? pushStoryFlag(state.storyFlags, 'subsidy_cut')
+          : state.storyFlags,
       economy: { ...state.economy, subsidyLevel },
       factions: applyFactions(state.factions, { public: pubDelta }),
       logs: appendLog(state.logs, state.week, state.day, `Level subsidi diubah ke: ${subsidyLevel}.`),
+      lastActionReaction: {
+        title: `Kebijakan Subsidi -> ${subsidyLevel.toUpperCase()}`,
+        speaker: 'Warga & Pasar',
+        text:
+          subsidyLevel === 'generous'
+            ? 'Warga bersorak atas perluasan subsidi, meski bendahara mengingatkan beban kas.'
+            : subsidyLevel === 'minimal'
+            ? 'Pemangkasan subsidi memicu keluhan tajam soal ongkos hidup dan harga pangan.'
+            : 'Subsidi disetel moderat untuk menjaga keseimbangan daya beli dan kas.',
+        tone: subsidyLevel === 'minimal' ? 'warning' : 'positive',
+      },
     },
   };
 }
@@ -902,6 +1001,7 @@ export function takeLoan(state: GameState, amount: number): GameState {
 
   return {
     ...state,
+    storyFlags: pushStoryFlag(state.storyFlags, 'loan_taken'),
     economy: {
       ...state.economy,
       treasury: Math.round((state.economy.treasury + amount) * 10) / 10,
@@ -916,6 +1016,12 @@ export function takeLoan(state: GameState, amount: number): GameState {
       `Mengambil pinjaman obligasi +${amount}M (Total utang: ${state.economy.debt + amount}M).`,
       'warning'
     ),
+    lastActionReaction: {
+      title: `Obligasi Utang +${amount}M`,
+      speaker: 'Pasar Obligasi & Dewan',
+      text: `Dana segar ${amount}M masuk ke kas, tetapi parlemen dan pengamat mulai menanyakan rencana pengembaliannya.`,
+      tone: 'warning',
+    },
   };
 }
 
@@ -959,6 +1065,7 @@ export function performFieldAction(
     return evaluateTriggers({
       ...state,
       dayActionDone: true,
+      storyFlags: pushStoryFlag(state.storyFlags, 'sidak_done'),
       president: {
         ...state.president,
         stamina: clamp(state.president.stamina - 20, 0, state.president.maxStamina),
@@ -984,6 +1091,12 @@ export function performFieldAction(
         'positive',
         720
       ),
+      lastActionReaction: {
+        title: `Sidak Langsung di ${prov.name}`,
+        speaker: `Warga ${prov.name}`,
+        text: `Kehadiranmu di pasar dan jalanan ${prov.name} meredakan ketegangan (-15% unrest) dan mendongkrak dukungan warga.`,
+        tone: 'positive',
+      },
     });
   }
 
@@ -1010,6 +1123,12 @@ export function performFieldAction(
         `Lobi elit sukses (+${5 + negoBonus} Modal Politik, hubungan Parlemen & Aparat naik).`,
         'info'
       ),
+      lastActionReaction: {
+        title: 'Lobi Tertutup Elit',
+        speaker: 'Pimpinan Fraksi & Aparat',
+        text: `Pertemuan tertutup menghasilkan komitmen dukungan parlemen (+${7 + negoBonus}) dan modal politik tambahan.`,
+        tone: 'info',
+      },
     });
   }
 
@@ -1037,6 +1156,14 @@ export function performFieldAction(
       'Lembur maraton: progres Focus Tree dipercepat +50% minggu ini.',
       'info'
     ),
+    lastActionReaction: {
+      title: 'Lembur Maraton Istana',
+      speaker: 'Sekretaris Pribadi',
+      text: activeFocus
+        ? 'Berkas Focus Tree berhasil dikebut hingga larut malam, namun stres tubuhmu ikut meningkat.'
+        : 'Kamu meninjau ratusan laporan kerja hingga malam untuk mempercepat koordinasi.',
+      tone: 'warning',
+    },
   });
 }
 
@@ -1072,8 +1199,14 @@ export function answerBroadcastOption(state: GameState, optionId: string): GameS
       : slot
   );
 
+  const hostReaction = deriveHostReaction(q, opt);
+  const nextFlags = opt.isBlunder
+    ? pushStoryFlag(state.storyFlags, 'blunder_done')
+    : state.storyFlags;
+
   return evaluateTriggers({
     ...state,
+    storyFlags: nextFlags,
     dayActionDone: completed ? true : state.dayActionDone,
     president: {
       ...state.president,
@@ -1096,11 +1229,20 @@ export function answerBroadcastOption(state: GameState, optionId: string): GameS
         outlet: q.outlet,
         optionLabel: opt.label,
         netizenReply: opt.netizenReply,
+        hostReaction,
         approvalDelta: opt.approvalDelta,
         viralDelta: viralGain,
         isBlunder: opt.isBlunder,
       },
     },
+    lastActionReaction: completed
+      ? {
+          title: 'Siaran Langsung Selesai',
+          speaker: q.outlet,
+          text: `Total dampak wawancara: Approval ${state.broadcast.totalApprovalGain + opt.approvalDelta >= 0 ? '+' : ''}${state.broadcast.totalApprovalGain + opt.approvalDelta}%, Viral +${state.broadcast.totalViralGain + viralGain}.`,
+          tone: state.broadcast.totalApprovalGain + opt.approvalDelta >= 0 ? 'positive' : 'crisis',
+        }
+      : state.lastActionReaction,
     netizenFeed: appendPost(
       state.netizenFeed,
       state.week,
@@ -1133,6 +1275,13 @@ export function performSundayRecovery(
       ? { stam: 25 + lifeBonus.sundayStaminaBonus, stress: -(32 + lifeBonus.sundayStressRelief), health: 3, pop: 3 }
       : { stam: 28 + lifeBonus.sundayStaminaBonus, stress: -(24 + lifeBonus.sundayStressRelief), health: 2, pop: 2 };
 
+  const reflection =
+    mode === 'family'
+      ? `Makan malam hangat bersama keluarga membuat beban politik minggu ${state.week} terasa jauh lebih ringan.`
+      : mode === 'hobby'
+      ? `Menghabiskan sore dengan hobi dan permainan retro mengembalikan fokus serta kreativitasmu.`
+      : `Tidur pulas tanpa gangguan panggilan darurat memulihkan tenaga untuk menghadapi pekan depan.`;
+
   return {
     ...state,
     dayActionDone: true,
@@ -1150,6 +1299,12 @@ export function performSundayRecovery(
       `Istirahat Minggu (${mode}): Stamina +${gain.stam}, Stres ${gain.stress}%, Kesehatan +${gain.health}%.`,
       'success'
     ),
+    lastActionReaction: {
+      title: 'Refleksi Akhir Pekan',
+      speaker: `${state.president.name} (${state.president.age} Thn)`,
+      text: reflection,
+      tone: 'positive',
+    },
   };
 }
 
@@ -1991,7 +2146,7 @@ export function advanceDay(state: GameState): GameState {
   const check = canAdvanceDay(state);
   if (!check.ok) return state;
 
-  const next: GameState = { ...state, dayActionDone: false };
+  const next: GameState = { ...state, dayActionDone: false, midweekEvent: null };
 
   if (state.day < 7) {
     const nextDay = (state.day + 1) as DayOfWeek;
@@ -2027,6 +2182,13 @@ export function advanceDay(state: GameState): GameState {
           pulse.post.text,
           pulse.post.sentiment,
           pulse.post.likes
+        );
+      }
+      if (nextDay === 2 || nextDay === 3 || nextDay === 5) {
+        next.midweekEvent = buildMidweekEvent(
+          next,
+          nextDay,
+          new SeededRNG(state.seed + state.week * 89 + nextDay * 23)
         );
       }
     }
@@ -2305,6 +2467,7 @@ function processWeeklyRollover(state: GameState): GameState {
     completedFocusIds,
     activeFocus,
     broadcast: null,
+    midweekEvent: null,
     highStressWeeks,
     logs,
     historySnapshots: [
@@ -2328,6 +2491,22 @@ function processWeeklyRollover(state: GameState): GameState {
     .map((m) => m.templateId)
     .filter((id): id is string => Boolean(id));
   nextState.recentStoryIds = [...(state.recentStoryIds ?? []), ...inboxTemplateIds].slice(-16);
+
+  // Consume one-shot consequence flags once their follow-up arc triggers
+  const arcFlagMap: Record<string, string> = {
+    'arc-coverup-leak': 'coverup_done',
+    'arc-audit-retaliation': 'audit_done',
+    'arc-blunder-fallout': 'blunder_done',
+    'arc-loan-scrutiny': 'loan_taken',
+    'arc-reshuffle-turmoil': 'reshuffle_done',
+    'arc-tax-shock': 'tax_changed',
+  };
+  const consumed = new Set(
+    inboxTemplateIds.map((id) => arcFlagMap[id]).filter((f): f is string => Boolean(f))
+  );
+  if (consumed.size > 0 && nextState.storyFlags) {
+    nextState.storyFlags = nextState.storyFlags.filter((f) => !consumed.has(f));
+  }
 
   // Regular election every 52 weeks in Democracy (if tenure >= 10 years -> Term Limit forced move or authoritarian shift)
   if (
